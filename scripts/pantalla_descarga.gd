@@ -11,6 +11,7 @@ var _estado: Label
 var _barra: ProgressBar
 var _boton: Button
 var _descargando := false
+var _redirecciones := 0
 
 
 func _ready() -> void:
@@ -69,13 +70,31 @@ func _empezar_descarga() -> void:
 	_barra.visible = true
 	_estado.text = "Conectando…"
 	_descargando = true
-	var err := _http.request(Contenido.URL_ZIP)
+	_redirecciones = 0
+	_pedir(Contenido.URL_ZIP)
+
+
+func _pedir(url: String) -> void:
+	var err := _http.request(url)
 	if err != OK:
 		_mostrar_error("No se pudo iniciar la descarga.")
 
 
-func _al_completar(resultado: int, codigo: int, _cabeceras: PackedStringArray, cuerpo: PackedByteArray) -> void:
+func _al_completar(resultado: int, codigo: int, cabeceras: PackedStringArray, cuerpo: PackedByteArray) -> void:
 	_descargando = false
+	# GitHub redirige la descarga del release (302 a release-assets);
+	# HTTPRequest no sigue redirecciones solo, hay que pedir el destino.
+	if codigo in [301, 302, 303, 307, 308] and _redirecciones < 5:
+		var destino := ""
+		for c in cabeceras:
+			if c.to_lower().begins_with("location:"):
+				destino = c.substr(9).strip_edges()
+		if destino != "":
+			_redirecciones += 1
+			_descargando = true
+			_estado.text = "Conectando…"
+			_pedir(destino)
+			return
 	if resultado != HTTPRequest.RESULT_SUCCESS or codigo != 200:
 		_mostrar_error("No se pudo descargar el contenido. Revisa tu internet e inténtalo de nuevo.")
 		return
