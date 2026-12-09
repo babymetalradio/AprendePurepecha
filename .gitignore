@@ -1,0 +1,10 @@
+# Godot
+.godot/
+build/
+
+# Paquete de contenido (binario: va a GitHub Release, no al repo)
+contenido.zip
+contenido-src/
+
+# Importados de Godot
+*.import
