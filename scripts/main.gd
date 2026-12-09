@@ -1,74 +1,57 @@
 extends Control
 
-## Controlador principal: descarga de contenido, inicio, lección y tarjeta.
+## PROBE v1: diagnostico de pantalla negra. Dibuja un overlay naranja
+## y prueba cargar cada script del proyecto con load(), reportando OK/FALLO.
+## NO es la app real; se reemplaza por main.gd original cuando se halle el fallo.
 
-var _datos: Dictionary = {}
-var _leccion_actual: Dictionary = {}
-var _descarga: PantallaDescarga
-var _inicio: PantallaInicio
-var _leccion: PantallaLeccion
-var _tarjeta: TarjetaPalabra
+var _estado: Label
 
 
 func _ready() -> void:
-	_descarga = PantallaDescarga.new()
-	_descarga.visible = false
-	_descarga.lista.connect(_al_contenido_listo)
-	add_child(_descarga)
-
-	_inicio = PantallaInicio.new()
-	_inicio.visible = false
-	_inicio.leccion_elegida.connect(_al_elegir_leccion)
-	add_child(_inicio)
-
-	_leccion = PantallaLeccion.new()
-	_leccion.visible = false
-	_leccion.palabra_elegida.connect(_al_elegir_palabra)
-	_leccion.volver.connect(_al_volver_inicio)
-	add_child(_leccion)
-
-	_tarjeta = TarjetaPalabra.new()
-	_tarjeta.visible = false
-	_tarjeta.volver.connect(_al_volver_leccion)
-	add_child(_tarjeta)
-
-	_datos = Contenido.cargar()
-	if _datos.is_empty():
-		_mostrar(_descarga)
-	else:
-		_inicio.mostrar(_datos)
-		_mostrar(_inicio)
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var fondo := ColorRect.new()
+	fondo.color = Color(1.0, 0.55, 0.1)
+	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fondo)
+	_estado = Label.new()
+	_estado.text = "PROBE v1: MAIN CORRE\nProbando scripts..."
+	_estado.add_theme_font_size_override("font_size", 26)
+	_estado.add_theme_color_override("font_color", Color(0, 0, 0))
+	_estado.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_estado.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_estado)
+	_probar.call_deferred()
 
 
-func _mostrar(pantalla: Control) -> void:
-	for hijo in get_children():
-		if hijo is Control:
-			hijo.visible = false
-	pantalla.visible = true
-
-
-func _al_contenido_listo() -> void:
-	_datos = Contenido.cargar()
-	if _datos.is_empty():
+func _probar() -> void:
+	var lineas: Array[String] = []
+	_agregar(lineas, "PROBE v1: MAIN CORRE")
+	var rutas := {
+		"contenido.gd": "res://scripts/contenido.gd",
+		"estilos.gd": "res://scripts/estilos.gd",
+		"pantalla_descarga.gd": "res://scripts/pantalla_descarga.gd",
+		"pantalla_inicio.gd": "res://scripts/pantalla_inicio.gd",
+		"pantalla_leccion.gd": "res://scripts/pantalla_leccion.gd",
+		"tarjeta_palabra.gd": "res://scripts/tarjeta_palabra.gd",
+	}
+	for nombre in rutas:
+		var s = load(rutas[nombre])
+		_agregar(lineas, nombre + (": OK" if s != null else ": FALLO"))
+	var cls = load("res://scripts/pantalla_descarga.gd")
+	if cls == null:
+		_agregar(lineas, "instancia PantallaDescarga: sin script")
 		return
-	_inicio.mostrar(_datos)
-	_mostrar(_inicio)
+	var p = cls.new()
+	if p == null:
+		_agregar(lineas, "instancia PantallaDescarga: FALLO")
+		return
+	_agregar(lineas, "instancia PantallaDescarga: OK")
+	add_child(p)
+	_agregar(lineas, "add_child PantallaDescarga: OK")
 
 
-func _al_elegir_leccion(leccion: Dictionary) -> void:
-	_leccion_actual = leccion
-	_leccion.mostrar(leccion)
-	_mostrar(_leccion)
-
-
-func _al_elegir_palabra(palabra: Dictionary) -> void:
-	_tarjeta.mostrar(palabra)
-	_mostrar(_tarjeta)
-
-
-func _al_volver_inicio() -> void:
-	_mostrar(_inicio)
-
-
-func _al_volver_leccion() -> void:
-	_mostrar(_leccion)
+func _agregar(lineas: Array[String], linea: String) -> void:
+	lineas.append(linea)
+	_estado.text = "\n".join(lineas)
