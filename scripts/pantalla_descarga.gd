@@ -95,8 +95,16 @@ func _al_completar(resultado: int, codigo: int, cabeceras: PackedStringArray, cu
 			_estado.text = "Conectando…"
 			_pedir(destino)
 			return
-	if resultado != HTTPRequest.RESULT_SUCCESS or codigo != 200:
-		_mostrar_error("No se pudo descargar el contenido. Revisa tu internet e inténtalo de nuevo.")
+		_mostrar_error("Redirección sin destino (HTTP " + str(codigo) + ").")
+		return
+	if resultado != HTTPRequest.RESULT_SUCCESS:
+		_mostrar_error("La descarga falló (resultado " + str(resultado) + "). Revisa tu internet.")
+		return
+	if codigo != 200:
+		_mostrar_error("La descarga falló (HTTP " + str(codigo) + ").")
+		return
+	if cuerpo.is_empty():
+		_mostrar_error("La descarga llegó vacía.")
 		return
 	_estado.text = "Extrayendo contenido…"
 	_barra.visible = false
