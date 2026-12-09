@@ -1,57 +1,115 @@
 extends Control
 
-## PROBE v1: diagnostico de pantalla negra. Dibuja un overlay naranja
-## y prueba cargar cada script del proyecto con load(), reportando OK/FALLO.
-## NO es la app real; se reemplaza por main.gd original cuando se halle el fallo.
+## PROBE v2: replica el _ready() original paso a paso con registro.
+## El registro va en un panel superior que queda por encima de todo.
+## Si un paso falla, el registro se queda en el último paso logrado.
 
-var _estado: Label
+var _log: Label
+var _lineas: Array[String] = []
+var _descarga: Control
+var _inicio: Control
+var _leccion: Control
+var _tarjeta: Control
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var fondo := ColorRect.new()
-	fondo.color = Color(1.0, 0.55, 0.1)
-	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(fondo)
-	_estado = Label.new()
-	_estado.text = "PROBE v1: MAIN CORRE\nProbando scripts..."
-	_estado.add_theme_font_size_override("font_size", 26)
-	_estado.add_theme_color_override("font_color", Color(0, 0, 0))
-	_estado.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_estado.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_estado)
+	var capa := CanvasLayer.new()
+	capa.layer = 10
+	add_child(capa)
+	var panel := PanelContainer.new()
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0, 0, 0, 0.75)
+	estilo.content_margin_left = 12
+	estilo.content_margin_right = 12
+	estilo.content_margin_top = 8
+	estilo.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", estilo)
+	panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	capa.add_child(panel)
+	_log = Label.new()
+	_log.add_theme_font_size_override("font_size", 18)
+	_log.add_theme_color_override("font_color", Color(1, 1, 1))
+	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(_log)
 	_probar.call_deferred()
 
 
+func _agregar(linea: String) -> void:
+	_lineas.append(linea)
+	_log.text = "\n".join(_lineas)
+
+
 func _probar() -> void:
-	var lineas: Array[String] = []
-	_agregar(lineas, "PROBE v1: MAIN CORRE")
-	var rutas := {
-		"contenido.gd": "res://scripts/contenido.gd",
-		"estilos.gd": "res://scripts/estilos.gd",
-		"pantalla_descarga.gd": "res://scripts/pantalla_descarga.gd",
-		"pantalla_inicio.gd": "res://scripts/pantalla_inicio.gd",
-		"pantalla_leccion.gd": "res://scripts/pantalla_leccion.gd",
-		"tarjeta_palabra.gd": "res://scripts/tarjeta_palabra.gd",
-	}
-	for nombre in rutas:
-		var s = load(rutas[nombre])
-		_agregar(lineas, nombre + (": OK" if s != null else ": FALLO"))
-	var cls = load("res://scripts/pantalla_descarga.gd")
-	if cls == null:
-		_agregar(lineas, "instancia PantallaDescarga: sin script")
+	_agregar("PROBE v2: inicio")
+	_descarga = _crear("res://scripts/pantalla_descarga.gd", "descarga")
+	if _descarga == null:
 		return
+	_descarga.lista.connect(_al_contenido_listo)
+	_agregar("descarga connect: OK")
+	_inicio = _crear("res://scripts/pantalla_inicio.gd", "inicio")
+	if _inicio == null:
+		return
+	_inicio.leccion_elegida.connect(_al_elegir_leccion)
+	_agregar("inicio connect: OK")
+	_leccion = _crear("res://scripts/pantalla_leccion.gd", "leccion")
+	if _leccion == null:
+		return
+	_leccion.palabra_elegida.connect(_al_elegir_palabra)
+	_leccion.volver.connect(_al_volver_inicio)
+	_agregar("leccion connect: OK")
+	_tarjeta = _crear("res://scripts/tarjeta_palabra.gd", "tarjeta")
+	if _tarjeta == null:
+		return
+	_tarjeta.volver.connect(_al_volver_leccion)
+	_agregar("tarjeta connect: OK")
+	var existe := FileAccess.file_exists("user://contenido/contenido.json")
+	_agregar("json existe: " + ("SI" if existe else "NO"))
+	if not existe:
+		_mostrar(_descarga)
+		_agregar("mostrar descarga: OK")
+	else:
+		_agregar("mostrar descarga: no aplica")
+	_agregar("PROBE v2: FIN")
+
+
+func _crear(ruta: String, nombre: String) -> Control:
+	var cls = load(ruta)
+	if cls == null:
+		_agregar(nombre + ": FALLO load")
+		return null
 	var p = cls.new()
 	if p == null:
-		_agregar(lineas, "instancia PantallaDescarga: FALLO")
-		return
-	_agregar(lineas, "instancia PantallaDescarga: OK")
+		_agregar(nombre + ": FALLO new")
+		return null
+	p.visible = false
 	add_child(p)
-	_agregar(lineas, "add_child PantallaDescarga: OK")
+	_agregar(nombre + ": OK")
+	return p
 
 
-func _agregar(lineas: Array[String], linea: String) -> void:
-	lineas.append(linea)
-	_estado.text = "\n".join(lineas)
+func _mostrar(pantalla: Control) -> void:
+	for hijo in get_children():
+		if hijo is Control:
+			hijo.visible = false
+	pantalla.visible = true
+
+
+func _al_contenido_listo() -> void:
+	_agregar("senial: contenido listo")
+
+
+func _al_elegir_leccion(_leccion: Dictionary) -> void:
+	_agregar("senial: leccion elegida")
+
+
+func _al_elegir_palabra(_palabra: Dictionary) -> void:
+	_agregar("senial: palabra elegida")
+
+
+func _al_volver_inicio() -> void:
+	_agregar("senial: volver inicio")
+
+
+func _al_volver_leccion() -> void:
+	_agregar("senial: volver leccion")
