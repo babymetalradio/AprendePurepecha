@@ -1,7 +1,15 @@
 # Aprende Purépecha
 
 App para aprender purépecha (lengua de Michoacán): vocabulario por temas con
-audio de pronunciación. Hecha en Godot 4.x, el APK se arma con GitHub Actions.
+audio de pronunciación. Hecha en **Flutter**, el APK se arma con GitHub Actions.
+
+> **Versión Flutter** (desde diciembre de 2026). La versión anterior estaba
+> hecha en Godot 4.x y mostraba pantalla negra en el Galaxy A54 de Manuel
+> (incluso con el renderizador Compatibility); la rama
+> [`godot`](https://github.com/babymetalradio/AprendePurepecha/tree/godot)
+> conserva ese código. También se intentó una versión nativa en Kotlin, que
+> no se pudo completar en este entorno. Esta versión en Flutter usa su propio
+> motor de dibujo y no depende del renderizador del teléfono.
 
 > El contenido (palabras, audios, imágenes) viene de la app
 > "Vamos a aprender Purépecha" v1.0 (Manuvo / Laboratorio de Ciudadanía
@@ -11,9 +19,9 @@ audio de pronunciación. Hecha en Godot 4.x, el APK se arma con GitHub Actions.
 ## Cómo funciona el contenido
 
 La app **no** lleva el contenido dentro del APK. Al abrirla por primera vez
-descarga el paquete de contenido, lo extrae a `user://contenido/` y ahí queda
-guardado; las siguientes veces ya no descarga nada. Sin internet muestra un
-mensaje y un botón de reintentar.
+descarga el paquete de contenido, lo extrae al directorio de documentos de la
+app y ahí queda guardado; las siguientes veces ya no descarga nada. Sin
+internet muestra un mensaje y un botón de reintentar.
 
 URL de descarga del paquete (GitHub Release v1.0):
 
@@ -62,8 +70,9 @@ contenido.zip
 - 369 entradas en el ZIP: 1 JSON + 239 MP3 + 129 imágenes.
 - Imágenes: se usa la variante `_on` (la ilustración a color) y se reducen a
   máximo 800 px de ancho (solo 4 necesitaron reducción; el resto ya era menor).
-- El ZIP se genera con `tools/fusionar_contenido.py`; el material intermedio
-  queda en `contenido-src/` (contenido.json + audio/ + imagenes/ + MERGE_LOG.md).
+- El ZIP se generó con `tools/fusionar_contenido.py` (código Godot, en la
+  rama `godot`); el material intermedio queda en `contenido-src/`
+  (contenido.json + audio/ + imagenes/ + MERGE_LOG.md, solo local).
 
 ## Formato de `contenido.json`
 
@@ -138,31 +147,36 @@ nombres de archivo): corrige los números grandes (200, 300, 400), "Carne",
   (mi/tu/de él/nuestro/de ustedes/de ellos). Si alguno suena distinto al
   texto, hay que corregirlo a mano.
 
-## Archivos del proyecto
+## La app (Flutter)
 
-- `contenido.zip` — paquete de contenido (binario, **NO va al repo**, va a un
-  GitHub Release v1.0).
-- `contenido-src/` — material intermedio del paquete (binario, **NO va al repo**).
-- `tools/fusionar_contenido.py` — script que fusiona
-  `vocabulario-extraido.json` + `glosario-transcrito.json`, resuelve audios e
-  imágenes desde `~/workspace/purepecha-old/obb/` y genera el ZIP.
-- El código Godot + workflow de Actions viven en este mismo directorio y SÍ
-  van al repo (solo texto).
-
-## La app (Godot)
-
-- `project.godot`, `scenes/main/main.tscn`, `scripts/` — código de la app
-  (Godot 4.x, vertical 720x1280, renderer gl_compatibility).
-- `export_presets.cfg` — preset de export Android (debug, arm64).
+- `lib/main.dart` — punto de entrada y tema (colores oscuros verdes).
+- `lib/contenido.dart` — modelos (Lección, Palabra, Intro) y manejo del
+  paquete: descarga del ZIP, extracción y lectura de audios/imágenes.
+- `lib/pantallas.dart` — las 4 pantallas: descarga, inicio, lección y
+  tarjeta de palabra.
+- `android/` — scaffold Android estándar de Flutter, paquete
+  `com.babymetalradio.aprendepurepecha`, vertical, versión 1.0.0.
 - `.github/workflows/android-debug.yml` — GitHub Actions arma el APK debug en
-  cada push a `main` (artefacto `AprendePurepecha-Android-debug`).
-- `tools/fusionar_contenido.py` — script local que generó el paquete de
-  contenido (solo referencia; usa rutas locales).
+  cada push a `main` (artefacto `AprendePurepecha-debug-apk`) y lo publica
+  también en el release
+  [`flutter-debug`](https://github.com/babymetalradio/AprendePurepecha/releases/tag/flutter-debug).
 
 Pantallas: descarga del contenido (primer uso) → lista de 10 lecciones →
 lista de palabras (con las intros de cada lección arriba) → tarjeta de palabra
 (imagen si la tiene, palabra en purépecha, español y botón Escuchar).
 
-El contenido NO va en el repo: la app lo descarga de
-`https://github.com/babymetalradio/AprendePurepecha/releases/download/v1.0/contenido.zip`
-y lo guarda en `user://contenido/`.
+## Compilar en local
+
+```sh
+flutter pub get
+flutter analyze
+flutter build apk --debug
+```
+
+## Notas
+
+- El APK debug de cada build usa un certificado debug nuevo, así que **no se
+  instala encima de la versión Godot**: hay que desinstalar la app vieja
+  primero.
+- El `gradle-wrapper.jar` no se guarda en el repo (es binario); el workflow
+  lo regenera con `gradle wrapper` antes de compilar.
