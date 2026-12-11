@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'contenido.dart';
 import 'pantallas.dart';
+import 'progreso.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -64,6 +65,7 @@ class _PantallaRaizState extends State<PantallaRaiz> {
   }
 
   Future<void> _revisarContenido() async {
+    await Progreso.instancia.cargar();
     if (await Contenido.existe()) {
       final datos = await Contenido.cargar();
       if (datos.containsKey('lecciones') && mounted) {

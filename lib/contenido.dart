@@ -117,24 +117,31 @@ class Intro {
 }
 
 class Palabra {
+  final int leccionId;
   final String purepecha;
   final String espanol;
   final String? audio;
   final String? imagen;
 
   Palabra({
+    required this.leccionId,
     required this.purepecha,
     required this.espanol,
     this.audio,
     this.imagen,
   });
 
-  factory Palabra.desdeJson(Map<String, dynamic> j) => Palabra(
+  factory Palabra.desdeJson(Map<String, dynamic> j, {required int leccionId}) =>
+      Palabra(
+        leccionId: leccionId,
         purepecha: (j['purepecha'] ?? '').toString(),
         espanol: (j['espanol'] ?? '').toString(),
         audio: j['audio'] as String?,
         imagen: j['imagen'] as String?,
       );
+
+  /// Clave estable para favoritos y progreso.
+  String get clave => '$leccionId|$purepecha|$espanol';
 
   bool get tieneAudio => audio != null && audio!.isNotEmpty;
   bool get tieneImagen => imagen != null && imagen!.isNotEmpty;
@@ -153,18 +160,21 @@ class Leccion {
     required this.palabras,
   });
 
-  factory Leccion.desdeJson(Map<String, dynamic> j) => Leccion(
-        id: (j['id'] as num?)?.toInt() ?? 0,
-        nombre: (j['nombre'] ?? '').toString(),
-        intros: ((j['intros'] as List?) ?? [])
-            .whereType<Map<String, dynamic>>()
-            .map(Intro.desdeJson)
-            .toList(),
-        palabras: ((j['palabras'] as List?) ?? [])
-            .whereType<Map<String, dynamic>>()
-            .map(Palabra.desdeJson)
-            .toList(),
-      );
+  factory Leccion.desdeJson(Map<String, dynamic> j) {
+    final id = (j['id'] as num?)?.toInt() ?? 0;
+    return Leccion(
+      id: id,
+      nombre: (j['nombre'] ?? '').toString(),
+      intros: ((j['intros'] as List?) ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(Intro.desdeJson)
+          .toList(),
+      palabras: ((j['palabras'] as List?) ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map((p) => Palabra.desdeJson(p, leccionId: id))
+          .toList(),
+    );
+  }
 }
 
 /// Convierte el contenido.json ya cargado en la lista de lecciones.
