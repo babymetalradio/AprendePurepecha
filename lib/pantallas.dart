@@ -5,6 +5,7 @@ import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 import 'contenido.dart';
 import 'progreso.dart';
+import 'viejito.dart';
 
 const _texto = Color(0xFFF2EED9);
 const _tenue = Color(0xFFB3BFAD);
@@ -106,12 +107,7 @@ class _PantallaDescargaState extends State<PantallaDescarga> {
               ),
               const SizedBox(height: 24),
               if (_descargando)
-                LinearProgressIndicator(
-                  value: _progreso,
-                  minHeight: 10,
-                  backgroundColor: _panel,
-                  valueColor: const AlwaysStoppedAnimation<Color>(_acento),
-                ),
+                BarraDescargaViejito(progreso: _progreso),
               const SizedBox(height: 16),
               Text(
                 _estado,
