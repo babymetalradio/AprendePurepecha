@@ -1,19 +1,14 @@
-import 'dart:io';
-
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 import 'contenido.dart';
 import 'progreso.dart';
+import 'tarjeta.dart';
+import 'tema.dart';
 import 'viejito.dart';
 
-const _texto = Color(0xFFF2EED9);
-const _tenue = Color(0xFFB3BFAD);
-const _acento = Color(0xFF73D980);
-const _panel = Color(0xFF213A26);
-
 /// Pantalla del primer uso: descarga el paquete de contenido (ZIP),
-/// lo extrae y avisa cuando queda listo.
+/// lo extrae y avisa cuando queda listo. El viejito de Pátzcuaro
+/// baila sobre la barra mientras baja.
 class PantallaDescarga extends StatefulWidget {
   final Future<void> Function() alListo;
 
@@ -96,23 +91,22 @@ class _PantallaDescargaState extends State<PantallaDescarga> {
                 style: TextStyle(
                   fontSize: 44,
                   fontWeight: FontWeight.bold,
-                  color: _texto,
+                  color: colorTexto,
                 ),
               ),
               const SizedBox(height: 18),
               const Text(
                 'Para aprender necesitas el paquete de contenido: palabras, audios e imágenes (unos 14 MB). Se descarga una sola vez y queda guardado en tu teléfono.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, color: _tenue),
+                style: TextStyle(fontSize: 18, color: colorTenue),
               ),
               const SizedBox(height: 24),
-              if (_descargando)
-                BarraDescargaViejito(progreso: _progreso),
+              if (_descargando) BarraDescargaViejito(progreso: _progreso),
               const SizedBox(height: 16),
               Text(
                 _estado,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16, color: _tenue),
+                style: const TextStyle(fontSize: 16, color: colorTenue),
               ),
               const Spacer(),
               SizedBox(
@@ -133,8 +127,63 @@ class _PantallaDescargaState extends State<PantallaDescarga> {
   }
 }
 
-/// Pantalla principal: título, progreso general, favoritos
-/// y lista de lecciones.
+/// Pantalla principal con barra de navegación:
+/// Inicio, Favoritos, Practicar y Progreso.
+class PantallaPrincipal extends StatefulWidget {
+  final Map<String, dynamic> datos;
+
+  const PantallaPrincipal({super.key, required this.datos});
+
+  @override
+  State<PantallaPrincipal> createState() => _PantallaPrincipalState();
+}
+
+class _PantallaPrincipalState extends State<PantallaPrincipal> {
+  int _pestana = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _pestana,
+        children: [
+          PantallaInicio(datos: widget.datos),
+          PantallaFavoritos(datos: widget.datos),
+          const PantallaPracticar(),
+          PantallaProgreso(datos: widget.datos),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _pestana,
+        onDestinationSelected: (i) => setState(() => _pestana = i),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Inicio',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.star_border),
+            selectedIcon: Icon(Icons.star),
+            label: 'Favoritos',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.school_outlined),
+            selectedIcon: Icon(Icons.school),
+            label: 'Practicar',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart),
+            label: 'Progreso',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Inicio: resumen de avance y tarjetas de lección.
 class PantallaInicio extends StatelessWidget {
   final Map<String, dynamic> datos;
 
@@ -143,7 +192,7 @@ class PantallaInicio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lecciones = leccionesDesdeDatos(datos);
-    final total = lecciones.fold<int>(0, (suma, l) => suma + l.palabras.length);
+    final total = lecciones.fold<int>(0, (s, l) => s + l.palabras.length);
     return ListenableBuilder(
       listenable: Progreso.instancia,
       builder: (context, _) {
@@ -151,104 +200,113 @@ class PantallaInicio extends StatelessWidget {
         final favoritas = Progreso.instancia.favoritas(lecciones).length;
         return Scaffold(
           body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Aprende Purépecha',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
-                      color: _texto,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Aprende Purépecha',
+                            style: TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.bold,
+                              color: colorTexto,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Vocabulario con audio',
+                            style: TextStyle(fontSize: 17, color: colorTenue),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Vocabulario con audio',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 20, color: _tenue),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '$total palabras en ${lecciones.length} lecciones',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 18, color: _tenue),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Has visto $vistas de $total palabras',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 16, color: _texto),
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: total > 0 ? vistas / total : 0,
-                    minHeight: 8,
-                    backgroundColor: _panel,
-                    valueColor: const AlwaysStoppedAnimation<Color>(_acento),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 56,
-                    child: ElevatedButton(
+                    IconButton(
                       onPressed: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => PantallaFavoritos(datos: datos),
+                            builder: (_) => PantallaBuscador(datos: datos),
                           ),
                         );
                       },
-                      child: Text(
-                        '★ Favoritos ($favoritas)',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 20),
+                      icon: const Icon(
+                        Icons.search,
+                        color: colorTexto,
+                        size: 32,
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  decoration: BoxDecoration(
+                    color: colorPanel,
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: ListView.separated(
-                      itemCount: lecciones.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, i) {
-                        final l = lecciones[i];
-                        final vistasLeccion =
-                            Progreso.instancia.vistasEnLeccion(l);
-                        final completa =
-                            vistasLeccion == l.palabras.length;
-                        return SizedBox(
-                          height: 76,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      PantallaLeccion(leccion: l),
-                                ),
-                              );
-                            },
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
                             child: Text(
-                              '${l.id}. ${l.nombre}\n'
-                              '${completa ? '✓ ' : ''}$vistasLeccion de ${l.palabras.length} vistas',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 20),
+                              'Has visto $vistas de $total palabras',
+                              style: const TextStyle(
+                                fontSize: 17,
+                                color: colorTexto,
+                              ),
                             ),
                           ),
-                        );
-                      },
-                    ),
+                          const Icon(Icons.star,
+                              color: colorEstrella, size: 20),
+                          const SizedBox(width: 4),
+                          Text(
+                            '$favoritas',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              color: colorTexto,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      LinearProgressIndicator(
+                        value: total > 0 ? vistas / total : 0,
+                        minHeight: 8,
+                        backgroundColor: colorFondo,
+                        valueColor:
+                            const AlwaysStoppedAnimation<Color>(colorAcento),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Contenido: "Vamos a aprender Purépecha" (Manuvo, 2016). Solo para aprendizaje personal.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: _tenue),
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Lecciones',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: colorTexto,
                   ),
+                ),
+                const SizedBox(height: 12),
+                for (final leccion in lecciones) ...[
+                  _TarjetaLeccion(leccion: leccion),
+                  const SizedBox(height: 12),
                 ],
-              ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Contenido: "Vamos a aprender Purépecha" (Manuvo, 2016). Solo para aprendizaje personal.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: colorTenue),
+                ),
+              ],
             ),
           ),
         );
@@ -257,8 +315,86 @@ class PantallaInicio extends StatelessWidget {
   }
 }
 
+/// Tarjeta de una lección en el inicio: imagen, nombre y avance.
+class _TarjetaLeccion extends StatelessWidget {
+  final Leccion leccion;
+
+  const _TarjetaLeccion({required this.leccion});
+
+  @override
+  Widget build(BuildContext context) {
+    final vistas = Progreso.instancia.vistasEnLeccion(leccion);
+    final total = leccion.palabras.length;
+    final completa = total > 0 && vistas == total;
+    String? imagen;
+    for (final p in leccion.palabras) {
+      if (p.tieneImagen) {
+        imagen = p.imagen;
+        break;
+      }
+    }
+    return Material(
+      color: colorPanel,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => PantallaLeccion(leccion: leccion),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Miniatura(ruta: imagen, tamano: 64),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${leccion.id}. ${leccion.nombre}',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: colorTexto,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      completa
+                          ? '✓ Completa · $total palabras'
+                          : '$vistas de $total vistas',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        color: colorTenue,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: total > 0 ? vistas / total : 0,
+                      minHeight: 6,
+                      backgroundColor: colorFondo,
+                      valueColor:
+                          const AlwaysStoppedAnimation<Color>(colorAcento),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: colorTenue, size: 28),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Lista de palabras de una lección, con sus intros arriba.
-/// Las palabras ya vistas llevan una ✓.
 class PantallaLeccion extends StatelessWidget {
   final Leccion leccion;
 
@@ -269,34 +405,36 @@ class PantallaLeccion extends StatelessWidget {
     return ListenableBuilder(
       listenable: Progreso.instancia,
       builder: (context, _) {
+        final vistas = Progreso.instancia.vistasEnLeccion(leccion);
+        final total = leccion.palabras.length;
         return Scaffold(
           body: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
+                  Encabezado(
+                    titulo: 'Lección ${leccion.id} · ${leccion.nombre}',
+                    alVolver: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
-                      SizedBox(
-                        width: 72,
-                        height: 56,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: const Text(
-                            'Atrás',
-                            style: TextStyle(fontSize: 18),
-                          ),
+                      Expanded(
+                        child: LinearProgressIndicator(
+                          value: total > 0 ? vistas / total : 0,
+                          minHeight: 8,
+                          backgroundColor: colorPanel,
+                          valueColor:
+                              const AlwaysStoppedAnimation<Color>(colorAcento),
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Lección ${leccion.id} · ${leccion.nombre}',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: _texto,
-                          ),
+                      Text(
+                        '$vistas de $total',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          color: colorTenue,
                         ),
                       ),
                     ],
@@ -312,12 +450,12 @@ class PantallaLeccion extends StatelessWidget {
                           final intro = leccion.intros[i];
                           return Container(
                             decoration: BoxDecoration(
-                              color: _panel,
-                              borderRadius: BorderRadius.circular(10),
+                              color: colorPanel,
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
+                              horizontal: 16,
+                              vertical: 12,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -326,7 +464,7 @@ class PantallaLeccion extends StatelessWidget {
                                   intro.purepecha,
                                   style: const TextStyle(
                                     fontSize: 20,
-                                    color: _texto,
+                                    color: colorTexto,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -334,36 +472,26 @@ class PantallaLeccion extends StatelessWidget {
                                   intro.espanol,
                                   style: const TextStyle(
                                     fontSize: 17,
-                                    color: _tenue,
+                                    color: colorTenue,
                                   ),
                                 ),
                               ],
                             ),
                           );
                         }
-                        final p =
-                            leccion.palabras[i - leccion.intros.length];
-                        final glosa = p.espanol;
-                        final vista = Progreso.instancia.esVista(p.clave);
-                        return SizedBox(
-                          height: 72,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => TarjetaPalabra(palabra: p),
+                        final indice = i - leccion.intros.length;
+                        return FilaPalabra(
+                          palabra: leccion.palabras[indice],
+                          alTocar: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => PantallaTarjetas(
+                                  leccion: leccion,
+                                  indiceInicial: indice,
                                 ),
-                              );
-                            },
-                            child: Text(
-                              (vista ? '✓ ' : '') +
-                                  (glosa.isEmpty
-                                      ? p.purepecha
-                                      : '${p.purepecha}\n$glosa'),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 18),
-                            ),
-                          ),
+                              ),
+                            );
+                          },
                         );
                       },
                     ),
@@ -378,158 +506,7 @@ class PantallaLeccion extends StatelessWidget {
   }
 }
 
-/// Tarjeta de una palabra: imagen (si la tiene), palabra en purépecha,
-/// traducción al español y botón para escuchar el audio.
-class TarjetaPalabra extends StatefulWidget {
-  final Palabra palabra;
-
-  const TarjetaPalabra({super.key, required this.palabra});
-
-  @override
-  State<TarjetaPalabra> createState() => _TarjetaPalabraState();
-}
-
-class _TarjetaPalabraState extends State<TarjetaPalabra> {
-  final AudioPlayer _audio = AudioPlayer();
-  File? _imagen;
-  bool _reproduciendo = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // Abrir la tarjeta cuenta la palabra como vista.
-    Progreso.instancia.marcarVista(widget.palabra.clave);
-    _cargarImagen();
-    _audio.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _reproduciendo = false);
-    });
-  }
-
-  bool get _esFavorita =>
-      Progreso.instancia.esFavorita(widget.palabra.clave);
-
-  Future<void> _alternarFavorita() async {
-    await Progreso.instancia.alternarFavorita(widget.palabra.clave);
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _cargarImagen() async {
-    final archivo = await Contenido.archivoContenido(widget.palabra.imagen);
-    if (mounted) setState(() => _imagen = archivo);
-  }
-
-  Future<void> _reproducir() async {
-    final archivo = await Contenido.archivoContenido(widget.palabra.audio);
-    if (archivo == null) return;
-    setState(() => _reproduciendo = true);
-    await _audio.play(DeviceFileSource(archivo.path));
-  }
-
-  @override
-  void dispose() {
-    _audio.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palabra = widget.palabra;
-    final glosa = palabra.espanol.isEmpty ? '—' : palabra.espanol;
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  SizedBox(
-                    width: 72,
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Atrás', style: TextStyle(fontSize: 18)),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text(
-                      'Palabra',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: _texto,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _alternarFavorita,
-                    icon: Icon(
-                      _esFavorita ? Icons.star : Icons.star_border,
-                      color: const Color(0xFFFFD54F),
-                      size: 32,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              if (_imagen != null)
-                SizedBox(
-                  height: 280,
-                  child: Image.file(_imagen!, fit: BoxFit.contain),
-                )
-              else
-                const SizedBox(
-                  height: 280,
-                  child: Center(
-                    child: Text(
-                      'Sin imagen',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 18, color: _tenue),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 16),
-              Text(
-                palabra.purepecha,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 40,
-                  fontWeight: FontWeight.bold,
-                  color: _texto,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                glosa,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 24, color: _acento),
-              ),
-              const Spacer(),
-              SizedBox(
-                height: 72,
-                child: ElevatedButton(
-                  onPressed:
-                      palabra.tieneAudio && !_reproduciendo ? _reproducir : null,
-                  child: Text(
-                    palabra.tieneAudio
-                        ? (_reproduciendo ? 'Reproduciendo…' : 'Escuchar')
-                        : 'Sin audio',
-                    style: const TextStyle(fontSize: 24),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Lista de palabras marcadas como favoritas, con su lección.
-/// Tocar una abre su tarjeta, donde se puede quitar la estrella.
+/// Palabras marcadas como favoritas, con su lección.
 class PantallaFavoritos extends StatelessWidget {
   final Map<String, dynamic> datos;
 
@@ -548,40 +525,23 @@ class PantallaFavoritos extends StatelessWidget {
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 72,
-                        height: 56,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: const Text(
-                            'Atrás',
-                            style: TextStyle(fontSize: 18),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Text(
-                          '★ Favoritos',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: _texto,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  Encabezado(titulo: '★ Favoritos (${favoritas.length})'),
                   const SizedBox(height: 14),
                   if (favoritas.isEmpty)
                     const Expanded(
                       child: Center(
-                        child: Text(
-                          'Aún no tienes favoritas.\nAbre una palabra y toca la estrella para guardarla aquí.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 18, color: _tenue),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ViejitoBailando(alto: 150),
+                            SizedBox(height: 20),
+                            Text(
+                              'Aún no tienes favoritas.\nAbre una palabra y toca la estrella para guardarla aquí.',
+                              textAlign: TextAlign.center,
+                              style:
+                                  TextStyle(fontSize: 18, color: colorTenue),
+                            ),
+                          ],
                         ),
                       ),
                     )
@@ -593,27 +553,21 @@ class PantallaFavoritos extends StatelessWidget {
                             const SizedBox(height: 12),
                         itemBuilder: (context, i) {
                           final fav = favoritas[i];
-                          final p = fav.palabra;
-                          final glosa = p.espanol;
-                          return SizedBox(
-                            height: 72,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        TarjetaPalabra(palabra: p),
+                          return FilaPalabra(
+                            palabra: fav.palabra,
+                            subtitulo:
+                                'Lección ${fav.leccion.id} · ${fav.leccion.nombre}',
+                            alTocar: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => PantallaTarjetas(
+                                    leccion: fav.leccion,
+                                    indiceInicial: fav.leccion.palabras
+                                        .indexOf(fav.palabra),
                                   ),
-                                );
-                              },
-                              child: Text(
-                                glosa.isEmpty
-                                    ? p.purepecha
-                                    : '${p.purepecha}\n$glosa · Lección ${fav.leccion.id}',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 18),
-                              ),
-                            ),
+                                ),
+                              );
+                            },
                           );
                         },
                       ),
@@ -624,6 +578,350 @@ class PantallaFavoritos extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Pestaña de práctica. Los ejercicios llegan en la Fase 2 del plan;
+/// mientras tanto, el viejito baila.
+class PantallaPracticar extends StatelessWidget {
+  const PantallaPracticar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              const Encabezado(titulo: 'Practicar'),
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const ViejitoBailando(alto: 190),
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Los ejercicios vienen en la siguiente fase',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                          color: colorTexto,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Quiz, ejercicio de escucha y emparejar palabras, con puntos y racha diaria.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16, color: colorTenue),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tu progreso: totales y avance por lección.
+class PantallaProgreso extends StatelessWidget {
+  final Map<String, dynamic> datos;
+
+  const PantallaProgreso({super.key, required this.datos});
+
+  @override
+  Widget build(BuildContext context) {
+    final lecciones = leccionesDesdeDatos(datos);
+    final total = lecciones.fold<int>(0, (s, l) => s + l.palabras.length);
+    return ListenableBuilder(
+      listenable: Progreso.instancia,
+      builder: (context, _) {
+        final vistas = Progreso.instancia.totalVistas(lecciones);
+        final favoritas = Progreso.instancia.favoritas(lecciones).length;
+        final completas = lecciones
+            .where((l) =>
+                l.palabras.isNotEmpty &&
+                Progreso.instancia.vistasEnLeccion(l) == l.palabras.length)
+            .length;
+        return Scaffold(
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                const Encabezado(titulo: 'Tu progreso'),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _TarjetaDato(
+                        numero: '$vistas',
+                        etiqueta: 'de $total palabras vistas',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _TarjetaDato(
+                        numero: '$favoritas',
+                        etiqueta: 'favoritas',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _TarjetaDato(
+                        numero: '$completas',
+                        etiqueta: 'de ${lecciones.length} lecciones completas',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Por lección',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: colorTexto,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final leccion in lecciones) ...[
+                  _FilaProgreso(leccion: leccion),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TarjetaDato extends StatelessWidget {
+  final String numero;
+  final String etiqueta;
+
+  const _TarjetaDato({required this.numero, required this.etiqueta});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colorPanel,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+      child: Column(
+        children: [
+          Text(
+            numero,
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: colorAcento,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            etiqueta,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: colorTenue),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilaProgreso extends StatelessWidget {
+  final Leccion leccion;
+
+  const _FilaProgreso({required this.leccion});
+
+  @override
+  Widget build(BuildContext context) {
+    final vistas = Progreso.instancia.vistasEnLeccion(leccion);
+    final total = leccion.palabras.length;
+    final completa = total > 0 && vistas == total;
+    return Container(
+      decoration: BoxDecoration(
+        color: colorPanel,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${leccion.id}. ${leccion.nombre}',
+                  style: const TextStyle(fontSize: 17, color: colorTexto),
+                ),
+              ),
+              Text(
+                completa ? '✓ $vistas/$total' : '$vistas/$total',
+                style: const TextStyle(fontSize: 15, color: colorTenue),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            value: total > 0 ? vistas / total : 0,
+            minHeight: 6,
+            backgroundColor: colorFondo,
+            valueColor: const AlwaysStoppedAnimation<Color>(colorAcento),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Buscador de palabras en purépecha y en español.
+/// No importa acentos ni la comilla de las palabras purépechas.
+class PantallaBuscador extends StatefulWidget {
+  final Map<String, dynamic> datos;
+
+  const PantallaBuscador({super.key, required this.datos});
+
+  @override
+  State<PantallaBuscador> createState() => _PantallaBuscadorState();
+}
+
+class _PantallaBuscadorState extends State<PantallaBuscador> {
+  String _consulta = '';
+
+  static String _normalizar(String texto) {
+    var r = texto.toLowerCase();
+    const mapa = {
+      'á': 'a',
+      'é': 'e',
+      'í': 'i',
+      'ó': 'o',
+      'ú': 'u',
+      'ü': 'u',
+      'ñ': 'n',
+      "'": '',
+    };
+    mapa.forEach((k, v) => r = r.replaceAll(k, v));
+    return r;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lecciones = leccionesDesdeDatos(widget.datos);
+    final consulta = _normalizar(_consulta.trim());
+    final resultados = <({Leccion leccion, int indice})>[];
+    if (consulta.isNotEmpty) {
+      for (final leccion in lecciones) {
+        for (var i = 0; i < leccion.palabras.length; i++) {
+          final p = leccion.palabras[i];
+          if (_normalizar(p.purepecha).contains(consulta) ||
+              _normalizar(p.espanol).contains(consulta)) {
+            resultados.add((leccion: leccion, indice: i));
+          }
+        }
+      }
+    }
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  SizedBox(
+                    width: 72,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child:
+                          const Text('Atrás', style: TextStyle(fontSize: 18)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      autofocus: true,
+                      onChanged: (v) => setState(() => _consulta = v),
+                      style:
+                          const TextStyle(fontSize: 19, color: colorTexto),
+                      decoration: InputDecoration(
+                        hintText: 'Busca en purépecha o español',
+                        hintStyle:
+                            const TextStyle(fontSize: 17, color: colorTenue),
+                        prefixIcon:
+                            const Icon(Icons.search, color: colorTenue),
+                        filled: true,
+                        fillColor: colorPanel,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: consulta.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'Escribe una palabra para buscarla\nen las 10 lecciones.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 18, color: colorTenue),
+                        ),
+                      )
+                    : resultados.isEmpty
+                        ? Center(
+                            child: Text(
+                              'Nada con «$_consulta».',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                color: colorTenue,
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: resultados.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, i) {
+                              final r = resultados[i];
+                              return FilaPalabra(
+                                palabra: r.leccion.palabras[r.indice],
+                                subtitulo:
+                                    'Lección ${r.leccion.id} · ${r.leccion.nombre}',
+                                alTocar: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => PantallaTarjetas(
+                                        leccion: r.leccion,
+                                        indiceInicial: r.indice,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

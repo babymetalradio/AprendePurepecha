@@ -41,6 +41,25 @@ class AprendePurepechaApp extends StatelessWidget {
             ),
           ),
         ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: const Color(0xFF213A26),
+          indicatorColor: const Color(0xFF295933),
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (estados) => TextStyle(
+              fontSize: 14,
+              color: estados.contains(WidgetState.selected)
+                  ? const Color(0xFF73D980)
+                  : const Color(0xFFB3BFAD),
+            ),
+          ),
+          iconTheme: WidgetStateProperty.resolveWith(
+            (estados) => IconThemeData(
+              color: estados.contains(WidgetState.selected)
+                  ? const Color(0xFF73D980)
+                  : const Color(0xFFB3BFAD),
+            ),
+          ),
+        ),
       ),
       home: const PantallaRaiz(),
     );
@@ -84,6 +103,6 @@ class _PantallaRaizState extends State<PantallaRaiz> {
         },
       );
     }
-    return PantallaInicio(datos: _datos!);
+    return PantallaPrincipal(datos: _datos!);
   }
 }
