@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 import 'contenido.dart';
+import 'ejercicios.dart';
 import 'progreso.dart';
 import 'tarjeta.dart';
 import 'tema.dart';
@@ -149,7 +150,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         children: [
           PantallaInicio(datos: widget.datos),
           PantallaFavoritos(datos: widget.datos),
-          const PantallaPracticar(),
+          PantallaPracticar(datos: widget.datos),
           PantallaProgreso(datos: widget.datos),
         ],
       ),
@@ -578,54 +579,6 @@ class PantallaFavoritos extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// Pestaña de práctica. Los ejercicios llegan en la Fase 2 del plan;
-/// mientras tanto, el viejito baila.
-class PantallaPracticar extends StatelessWidget {
-  const PantallaPracticar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              const Encabezado(titulo: 'Practicar'),
-              Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const ViejitoBailando(alto: 190),
-                      const SizedBox(height: 24),
-                      const Text(
-                        'Los ejercicios vienen en la siguiente fase',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.bold,
-                          color: colorTexto,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Quiz, ejercicio de escucha y emparejar palabras, con puntos y racha diaria.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 16, color: colorTenue),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
