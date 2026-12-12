@@ -6,6 +6,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 import 'contenido.dart';
+import 'premios.dart';
 import 'progreso.dart';
 import 'tema.dart';
 import 'viejito.dart';
@@ -516,15 +517,20 @@ class _ImagenPalabraState extends State<_ImagenPalabra> {
   }
 }
 
-/// Fin de ronda: el viejito bailando, el resultado y qué sigue.
+/// Fin de ronda: el viejito bailando, el resultado, los puntos
+/// ganados, los logros nuevos si hubo, y qué sigue.
 class _FinRonda extends StatelessWidget {
   final String detalle;
   final String mensaje;
+  final int puntosGanados;
+  final List<Logro> logrosNuevos;
   final VoidCallback alOtraRonda;
 
   const _FinRonda({
     required this.detalle,
     required this.mensaje,
+    required this.puntosGanados,
+    required this.logrosNuevos,
     required this.alOtraRonda,
   });
 
@@ -558,6 +564,50 @@ class _FinRonda extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 16, color: colorTenue),
           ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.toll, color: colorEstrella, size: 24),
+              const SizedBox(width: 6),
+              Text(
+                '+$puntosGanados puntos · Total: ${Progreso.instancia.puntos}',
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  color: colorTexto,
+                ),
+              ),
+            ],
+          ),
+          for (final logro in logrosNuevos) ...[
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: colorBoton,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(logro.icono, color: colorEstrella, size: 28),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      '¡Logro nuevo! ${logro.titulo}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: colorTexto,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 28),
           SizedBox(
             height: 64,
@@ -626,6 +676,8 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
   int _aciertos = 0;
   String? _elegida;
   bool _terminada = false;
+  int _puntosGanados = 0;
+  List<Logro> _logrosNuevos = [];
 
   _PreguntaQuiz get _pregunta => _preguntas[_indice];
 
@@ -650,6 +702,8 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
     _aciertos = 0;
     _elegida = null;
     _terminada = false;
+    _puntosGanados = 0;
+    _logrosNuevos = [];
   }
 
   _PreguntaQuiz _crearPregunta(Palabra palabra, bool aEspanol) {
@@ -680,15 +734,21 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
     });
   }
 
-  void _siguiente() {
-    setState(() {
-      if (_indice >= _preguntas.length - 1) {
-        _terminada = true;
-      } else {
+  Future<void> _siguiente() async {
+    if (_indice >= _preguntas.length - 1) {
+      // +10 puntos por acierto; perfecta si no falló ninguna.
+      _puntosGanados = _aciertos * 10;
+      _logrosNuevos = await Progreso.instancia.terminarRonda(
+        puntosGanados: _puntosGanados,
+        perfecta: _aciertos == _preguntas.length,
+      );
+      if (mounted) setState(() => _terminada = true);
+    } else {
+      setState(() {
         _indice++;
         _elegida = null;
-      }
-    });
+      });
+    }
   }
 
   @override
@@ -710,6 +770,8 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
                   child: _FinRonda(
                     detalle: 'Acertaste $_aciertos de ${_preguntas.length}',
                     mensaje: _mensajeDesempeno(_aciertos, _preguntas.length),
+                    puntosGanados: _puntosGanados,
+                    logrosNuevos: _logrosNuevos,
                     alOtraRonda: () => setState(_generar),
                   ),
                 )
@@ -842,6 +904,8 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
   String? _elegida;
   bool _terminada = false;
   bool _reproduciendo = false;
+  int _puntosGanados = 0;
+  List<Logro> _logrosNuevos = [];
 
   _PreguntaEscucha get _pregunta => _preguntas[_indice];
 
@@ -886,6 +950,8 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
     _elegida = null;
     _terminada = false;
     _reproduciendo = false;
+    _puntosGanados = 0;
+    _logrosNuevos = [];
   }
 
   Future<void> _reproducir() async {
@@ -905,20 +971,27 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
     });
   }
 
-  void _siguiente() {
+  Future<void> _siguiente() async {
     final esUltima = _indice >= _preguntas.length - 1;
-    setState(() {
-      if (esUltima) {
-        _terminada = true;
-        _reproduciendo = false;
-      } else {
-        _indice++;
-        _elegida = null;
-      }
-    });
     if (esUltima) {
       _audio.stop();
+      // +10 puntos por acierto; perfecta si no falló ninguna.
+      _puntosGanados = _aciertos * 10;
+      _logrosNuevos = await Progreso.instancia.terminarRonda(
+        puntosGanados: _puntosGanados,
+        perfecta: _aciertos == _preguntas.length,
+      );
+      if (mounted) {
+        setState(() {
+          _terminada = true;
+          _reproduciendo = false;
+        });
+      }
     } else {
+      setState(() {
+        _indice++;
+        _elegida = null;
+      });
       _reproducir();
     }
   }
@@ -947,6 +1020,8 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
                   child: _FinRonda(
                     detalle: 'Acertaste $_aciertos de ${_preguntas.length}',
                     mensaje: _mensajeDesempeno(_aciertos, _preguntas.length),
+                    puntosGanados: _puntosGanados,
+                    logrosNuevos: _logrosNuevos,
                     alOtraRonda: _otraRonda,
                   ),
                 )
@@ -1136,6 +1211,8 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
   String? _errorDer;
   int _intentos = 0;
   bool _terminada = false;
+  int _puntosGanados = 0;
+  List<Logro> _logrosNuevos = [];
   Timer? _temporizador;
 
   int get _totalPares => _izquierda.length;
@@ -1176,6 +1253,8 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
     _errorDer = null;
     _intentos = 0;
     _terminada = false;
+    _puntosGanados = 0;
+    _logrosNuevos = [];
   }
 
   void _tocarIzquierda(Palabra palabra) {
@@ -1212,7 +1291,13 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
     if (izq == der) {
       if (_resueltos.length >= _totalPares) {
         // Un respiro para ver el último par en verde.
-        _temporizador = Timer(const Duration(milliseconds: 700), () {
+        _temporizador = Timer(const Duration(milliseconds: 700), () async {
+          // +10 puntos por par; perfecta si no hubo errores.
+          _puntosGanados = _totalPares * 10;
+          _logrosNuevos = await Progreso.instancia.terminarRonda(
+            puntosGanados: _puntosGanados,
+            perfecta: _intentos == _totalPares,
+          );
           if (mounted) setState(() => _terminada = true);
         });
       }
@@ -1268,6 +1353,8 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
                     detalle:
                         'Completaste los $_totalPares pares en $_intentos intentos',
                     mensaje: _mensajeFinal,
+                    puntosGanados: _puntosGanados,
+                    logrosNuevos: _logrosNuevos,
                     alOtraRonda: () => setState(_generar),
                   ),
                 )

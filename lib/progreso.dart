@@ -5,12 +5,18 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'contenido.dart';
+import 'premios.dart';
 
-/// Favoritas y progreso de lectura, guardados en un JSON local
-/// (progreso.json, junto al contenido descargado).
+/// Favoritas, progreso de lectura y premios (puntos, racha diaria
+/// y logros), guardados en un JSON local (progreso.json, junto al
+/// contenido descargado).
 ///
 /// Una palabra cuenta como "vista" cuando se abre su tarjeta.
-/// Todo se guarda en el teléfono, sin cuentas ni internet.
+/// Ver una tarjeta nueva o terminar una ronda de ejercicios cuenta
+/// como actividad del día para la racha. Todo se guarda en el
+/// teléfono, sin cuentas ni internet. Los campos de premios tienen
+/// valores por defecto: un progreso.json de versiones anteriores
+/// (solo favoritas y vistas) sigue cargando igual.
 class Progreso extends ChangeNotifier {
   static final Progreso instancia = Progreso._();
 
@@ -18,9 +24,40 @@ class Progreso extends ChangeNotifier {
 
   final Set<String> _favoritas = {};
   final Set<String> _vistas = {};
+  final Set<String> _logros = {};
+  int _puntos = 0;
+  int _racha = 0;
+  String? _ultimoDia; // 'aaaa-mm-dd' del último día con actividad
+  int _rondas = 0;
+  int _rondasPerfectas = 0;
   bool _cargado = false;
 
+  /// Lecciones del contenido, para evaluar logros de totales.
+  /// La pantalla principal las registra al abrir.
+  List<Leccion> _lecciones = [];
+
   bool get cargado => _cargado;
+  int get puntos => _puntos;
+  int get rondasJugadas => _rondas;
+  int get rondasPerfectas => _rondasPerfectas;
+  Set<String> get logros => Set.unmodifiable(_logros);
+  int get logrosDesbloqueados => _logros.length;
+
+  bool tieneLogro(String clave) => _logros.contains(clave);
+
+  /// Racha vigente: si el último día activo fue hoy o ayer, la
+  /// racha sigue viva; si pasó más tiempo, ya se perdió (0).
+  int get rachaActual {
+    if (_ultimoDia == null) return 0;
+    final hoy = _fecha(DateTime.now());
+    final ayer = _fecha(DateTime.now().subtract(const Duration(days: 1)));
+    return (_ultimoDia == hoy || _ultimoDia == ayer) ? _racha : 0;
+  }
+
+  static String _fecha(DateTime dia) =>
+      '${dia.year.toString().padLeft(4, '0')}-'
+      '${dia.month.toString().padLeft(2, '0')}-'
+      '${dia.day.toString().padLeft(2, '0')}';
 
   Future<File> _archivo() async {
     final docs = await getApplicationDocumentsDirectory();
@@ -40,6 +77,14 @@ class Progreso extends ChangeNotifier {
           _vistas.addAll(
             ((datos['vistas'] as List?) ?? []).whereType<String>(),
           );
+          _logros.addAll(
+            ((datos['logros'] as List?) ?? []).whereType<String>(),
+          );
+          _puntos = (datos['puntos'] as num?)?.toInt() ?? 0;
+          _racha = (datos['racha'] as num?)?.toInt() ?? 0;
+          _ultimoDia = datos['ultimoDia'] as String?;
+          _rondas = (datos['rondas'] as num?)?.toInt() ?? 0;
+          _rondasPerfectas = (datos['rondasPerfectas'] as num?)?.toInt() ?? 0;
         }
       }
     } catch (_) {
@@ -56,11 +101,87 @@ class Progreso extends ChangeNotifier {
         jsonEncode({
           'favoritas': _favoritas.toList(),
           'vistas': _vistas.toList(),
+          'puntos': _puntos,
+          'racha': _racha,
+          'ultimoDia': _ultimoDia,
+          'logros': _logros.toList(),
+          'rondas': _rondas,
+          'rondasPerfectas': _rondasPerfectas,
         }),
       );
     } catch (_) {
       // Guardar es lo mejor que se puede; no se bloquea la app por esto.
     }
+  }
+
+  /// La pantalla principal registra las lecciones del contenido
+  /// para poder evaluar logros (totales y lecciones completas).
+  /// De paso desbloquea logros ya ganados en versiones anteriores.
+  void registrarContenido(List<Leccion> lecciones) {
+    if (_lecciones.isNotEmpty) return;
+    _lecciones = lecciones;
+    // Fuera del build: revisar logros puede notificar cambios.
+    Future.microtask(() {
+      if (_revisarLogros().isNotEmpty) {
+        notifyListeners();
+        _guardar();
+      }
+    });
+  }
+
+  /// Marca actividad de hoy para la racha: si ayer también hubo,
+  /// la racha crece; si se saltó un día, vuelve a 1.
+  void _registrarActividad() {
+    final hoy = _fecha(DateTime.now());
+    if (_ultimoDia == hoy) return;
+    final ayer = _fecha(DateTime.now().subtract(const Duration(days: 1)));
+    _racha = _ultimoDia == ayer ? _racha + 1 : 1;
+    _ultimoDia = hoy;
+  }
+
+  /// Desbloquea los logros que ya corresponden y devuelve los nuevos.
+  List<Logro> _revisarLogros() {
+    final estadisticas = Estadisticas(
+      vistas: _lecciones.isEmpty ? _vistas.length : totalVistas(_lecciones),
+      totalPalabras:
+          _lecciones.fold(0, (suma, l) => suma + l.palabras.length),
+      leccionesCompletas: _lecciones
+          .where((l) =>
+              l.palabras.isNotEmpty && vistasEnLeccion(l) == l.palabras.length)
+          .length,
+      totalLecciones: _lecciones.length,
+      favoritas: _favoritas.length,
+      puntos: _puntos,
+      racha: rachaActual,
+      rondas: _rondas,
+      rondasPerfectas: _rondasPerfectas,
+    );
+    final nuevos = <Logro>[];
+    for (final logro in catalogoLogros) {
+      if (!_logros.contains(logro.clave) &&
+          logrosQueCorresponden(estadisticas).contains(logro.clave)) {
+        _logros.add(logro.clave);
+        nuevos.add(logro);
+      }
+    }
+    return nuevos;
+  }
+
+  /// Termina una ronda de ejercicios: suma puntos, cuenta la ronda,
+  /// marca actividad del día y devuelve los logros recién ganados
+  /// para anunciarlos en la pantalla de fin de ronda.
+  Future<List<Logro>> terminarRonda({
+    required int puntosGanados,
+    required bool perfecta,
+  }) async {
+    _puntos += puntosGanados;
+    _rondas++;
+    if (perfecta) _rondasPerfectas++;
+    _registrarActividad();
+    final nuevos = _revisarLogros();
+    notifyListeners();
+    await _guardar();
+    return nuevos;
   }
 
   bool esFavorita(String clave) => _favoritas.contains(clave);
@@ -70,6 +191,7 @@ class Progreso extends ChangeNotifier {
       _favoritas.remove(clave);
     } else {
       _favoritas.add(clave);
+      _revisarLogros(); // logro de 10 favoritas
     }
     notifyListeners();
     await _guardar();
@@ -79,6 +201,8 @@ class Progreso extends ChangeNotifier {
 
   Future<void> marcarVista(String clave) async {
     if (_vistas.add(clave)) {
+      _registrarActividad();
+      _revisarLogros();
       notifyListeners();
       await _guardar();
     }

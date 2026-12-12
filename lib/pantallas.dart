@@ -2,6 +2,7 @@ import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 import 'contenido.dart';
 import 'ejercicios.dart';
+import 'premios.dart';
 import 'progreso.dart';
 import 'tarjeta.dart';
 import 'tema.dart';
@@ -144,6 +145,8 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
 
   @override
   Widget build(BuildContext context) {
+    // Para evaluar logros (totales y lecciones completas).
+    Progreso.instancia.registrarContenido(leccionesDesdeDatos(widget.datos));
     return Scaffold(
       body: IndexedStack(
         index: _pestana,
@@ -284,6 +287,31 @@ class PantallaInicio extends StatelessWidget {
                         valueColor:
                             const AlwaysStoppedAnimation<Color>(colorAcento),
                       ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          _DatoPremio(
+                            icono: Icons.toll,
+                            colorIcono: colorEstrella,
+                            texto: '${Progreso.instancia.puntos} puntos',
+                          ),
+                          const SizedBox(width: 16),
+                          _DatoPremio(
+                            icono: Icons.local_fire_department,
+                            colorIcono: const Color(0xFFFF8A3D),
+                            texto: Progreso.instancia.rachaActual > 0
+                                ? 'Racha de ${Progreso.instancia.rachaActual} ${Progreso.instancia.rachaActual == 1 ? 'día' : 'días'}'
+                                : 'Sin racha',
+                          ),
+                          const SizedBox(width: 16),
+                          _DatoPremio(
+                            icono: Icons.emoji_events,
+                            colorIcono: colorEstrella,
+                            texto:
+                                '${Progreso.instancia.logrosDesbloqueados} de ${catalogoLogros.length} logros',
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -312,6 +340,34 @@ class PantallaInicio extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Dato de premios en el resumen de Inicio: ícono y texto.
+class _DatoPremio extends StatelessWidget {
+  final IconData icono;
+  final Color colorIcono;
+  final String texto;
+
+  const _DatoPremio({
+    required this.icono,
+    required this.colorIcono,
+    required this.texto,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icono, color: colorIcono, size: 22),
+        const SizedBox(width: 5),
+        Text(
+          texto,
+          style: const TextStyle(fontSize: 16, color: colorTexto),
+        ),
+      ],
     );
   }
 }
@@ -634,6 +690,55 @@ class PantallaProgreso extends StatelessWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _TarjetaDato(
+                        numero: '${Progreso.instancia.puntos}',
+                        etiqueta: 'puntos',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _TarjetaDato(
+                        numero: '${Progreso.instancia.rachaActual}',
+                        etiqueta: Progreso.instancia.rachaActual == 1
+                            ? 'día de racha 🔥'
+                            : 'días de racha 🔥',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _TarjetaDato(
+                        numero: '${Progreso.instancia.logrosDesbloqueados}',
+                        etiqueta: 'de ${catalogoLogros.length} logros',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Logros',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: colorTexto,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.35,
+                  children: [
+                    for (final logro in catalogoLogros)
+                      _TarjetaLogro(logro: logro),
+                  ],
+                ),
                 const SizedBox(height: 24),
                 const Text(
                   'Por lección',
@@ -685,6 +790,55 @@ class _TarjetaDato extends StatelessWidget {
           Text(
             etiqueta,
             textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: colorTenue),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta de un logro: el viejito bailando si ya se desbloqueó,
+/// candado en gris si todavía falta.
+class _TarjetaLogro extends StatelessWidget {
+  final Logro logro;
+
+  const _TarjetaLogro({required this.logro});
+
+  @override
+  Widget build(BuildContext context) {
+    final desbloqueado = Progreso.instancia.tieneLogro(logro.clave);
+    return Container(
+      decoration: BoxDecoration(
+        color: desbloqueado ? colorBoton : colorPanel,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (desbloqueado)
+            const ViejitoBailando(alto: 58)
+          else
+            const Icon(Icons.lock_outline, color: colorTenue, size: 34),
+          const SizedBox(height: 6),
+          Text(
+            logro.titulo,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: desbloqueado ? colorTexto : colorTenue,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            logro.descripcion,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 13, color: colorTenue),
           ),
         ],
