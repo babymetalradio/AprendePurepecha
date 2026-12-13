@@ -889,4 +889,465 @@ const temasCultura = <TemaCultura>[
       ),
     ],
   ),
+  TemaCultura(
+    clave: 'lengua-purepecha',
+    titulo: 'La lengua purépecha',
+    subtitulo: 'Una lengua sin parientes conocidos',
+    icono: Icons.translate_outlined,
+    parrafos: [
+      "La lengua que estás aprendiendo con esta app se llama p'urhépecha, como se nombra a sí mismo el pueblo que la habla. Durante mucho tiempo se le conoció como “tarasco”, nombre que viene de la época colonial, pero hoy las instituciones y la propia comunidad prefieren llamarla purépecha. Según el Censo de Población y Vivienda 2020 del INEGI, la hablan unas 142,000 personas, casi todas en Michoacán, en una veintena de municipios del centro-occidente del estado. También la hablan miles de migrantes purépechas en Estados Unidos, sobre todo en California, Oregón y Washington, aunque ellos no aparecen en los censos mexicanos.",
+      "Lo más sorprendente de esta lengua es que no tiene parientes conocidos. Los lingüistas la clasifican como una lengua aislada: no se ha podido demostrar que esté emparentada con ninguna otra lengua de México ni del mundo, ni siquiera con las de sus vecinos mesoamericanos. Es como si el purépecha fuera el único sobreviviente de una familia entera de lenguas que desapareció sin dejar registros. Su origen sigue siendo un misterio: se han propuesto relaciones lejanas con lenguas de Sudamérica o del suroeste de Estados Unidos, pero ninguna ha convencido a la mayoría de los especialistas.",
+      "Aunque es una sola lengua, no se habla igual en todas partes. Tradicionalmente se reconocen cuatro regiones: la Sierra o Meseta Purépecha, donde vive la mayoría de los hablantes; la ribera del lago de Pátzcuaro, la zona lacustre; la Cañada de los Once Pueblos; y la Ciénega de Zacapu. Cada región tiene su acento y algunas palabras propias, pero los hablantes se entienden entre sí. El Instituto Nacional de Lenguas Indígenas (INALI) reconoce oficialmente una sola variante, mientras que otros catálogos, como Ethnologue, distinguen dos grandes variedades: la del lago y la de la sierra occidental.",
+      "El purépecha suena distinto al español en varias cosas. Tiene sonidos que el español no tiene, como la vocal ï, que se pronuncia entre la i y la u, y dos tipos de r: una suave, como la de “pero”, y otra retrofleja, que se hace con la lengua curvada hacia atrás. También es una lengua que construye palabras muy largas pegando piezas con significado: una sola palabra puede decir lo que en español necesita una frase entera. Por ejemplo, los verbos cambian su terminación según quién hace la acción, como en pirésïnka, “yo canto”, y pirésïndi, “él canta”, que ya viste en el tema de la pirekua.",
+      "La lengua se escribe con el alfabeto latino desde el siglo XVI, cuando los frailes franciscanos hicieron las primeras gramáticas y diccionarios, como el Arte de la lengua de Michuacán de fray Maturino Gilberti, impreso en 1558. Hoy existe una Academia de la Lengua Purépecha que trabaja por su fortalecimiento, y el INALI la considera una lengua con vitalidad, aunque en riesgo si deja de transmitirse a los niños. Cada persona que la aprende y la usa, como tú con esta app, ayuda a que una lengua sin parientes en el mundo siga viva.",
+    ],
+    datosCuriosos: [
+      "El purépecha es una de las pocas lenguas aisladas de México, junto con el seri de Sonora, el huave de Oaxaca y el chontal de Oaxaca: ninguna tiene parientes conocidos.",
+      "La primera gramática del purépecha se imprimió en 1558, apenas unas décadas después de la llegada de los españoles, y fue una de las primeras gramáticas de una lengua indígena en América.",
+    ],
+    preguntas: [
+      PreguntaCultura(
+        pregunta: "¿Por qué se dice que el purépecha es una lengua aislada?",
+        opciones: [
+          "Porque solo se habla en una isla",
+          "Porque no se ha demostrado que esté emparentada con ninguna otra lengua",
+          "Porque no tiene escritura",
+          "Porque la hablan menos de cien personas",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "Según el censo de 2020, ¿cuántas personas hablan purépecha aproximadamente?",
+        opciones: [
+          "Unas 14,000",
+          "Unas 142,000",
+          "Más de un millón",
+          "Unas 5,000",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "¿Cuáles son las cuatro regiones tradicionales donde se habla purépecha?",
+        opciones: [
+          "La Sierra, la ribera del lago de Pátzcuaro, la Cañada de los Once Pueblos y la Ciénega de Zacapu",
+          "La costa, el desierto, la selva y la montaña",
+          "Morelia, Uruapan, Zamora y Zitácuaro",
+          "El norte, el sur, el este y el oeste de Michoacán",
+        ],
+        correcta: 0,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Qué sonido tiene el purépecha que el español no tiene?",
+        opciones: [
+          "La letra ñ",
+          "La vocal ï, entre la i y la u",
+          "La letra h muda",
+          "El sonido de la ll",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "¿En qué año se imprimió la primera gramática del purépecha, de fray Maturino Gilberti?",
+        opciones: ["En 1558", "En 1810", "En 1900", "En 2003"],
+        correcta: 0,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Ji p\'urhépecha uantakua uandasïnka', espanol: 'Yo hablo purépecha'),
+      FraseCultura(purepecha: 'Ji p\'urhépecha jorhenguarhisïnka', espanol: 'Yo aprendo purépecha'),
+      FraseCultura(purepecha: 'Uantakua sesi', espanol: 'La lengua es bonita'),
+      FraseCultura(purepecha: 'Warhitiicha uandasïndikxï', espanol: 'Las mujeres hablan'),
+      FraseCultura(purepecha: 'Ji uantakua kurhangusïnka', espanol: 'Yo escucho la lengua'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji p\'urhépecha jorhenguarhisïnka»?',
+        opciones: ['Yo hablo purépecha', 'Yo aprendo purépecha', 'Yo escucho la lengua', 'La lengua es bonita'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Las mujeres hablan» en purépecha?',
+        opciones: ['Uantakua sesi', 'Ji uantakua kurhangusïnka', 'Warhitiicha uandasïndikxï', 'Ji p\'urhépecha uantakua uandasïnka'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «uantakua» en purépecha?',
+        opciones: ['fiesta', 'lengua', 'canción', 'pueblo'],
+        correcta: 1,
+      ),
+    ],
+  ),
+  TemaCultura(
+    clave: 'ano-nuevo-purepecha',
+    titulo: 'El Año Nuevo Purépecha',
+    subtitulo: 'El encendido del Fuego Nuevo cada 1 de febrero',
+    icono: Icons.local_fire_department_outlined,
+    parrafos: [
+      "Mientras casi todo el mundo recibe el año nuevo el 1 de enero, el pueblo purépecha lo recibe un mes después: el 1 de febrero. Esa noche se celebra el Kurhíkuaeri K'uínchekua, que significa la fiesta o ceremonia del Fuego Nuevo, en honor a Kurhíkuaeri, el dios del fuego, el sol y la guerra, la deidad principal de los antiguos purépechas. En purépecha, kurhíkua es “fuego”, y el año que comienza se llama juchari uéxurhini, “nuestro año nuevo”.",
+      "La fecha no es casualidad. Según la tradición, el 1 de febrero a medianoche la constelación de Orión llega a lo más alto del cielo, y eso marca el inicio de un nuevo ciclo en el calendario purépecha, relacionado con el ciclo agrícola: es tiempo de preparar la tierra para la siembra. El calendario tradicional se cuenta en meses de veinte días. Esa noche, comunidades de las cuatro regiones purépechas —la Sierra, el lago, la Cañada y la Ciénega— se reúnen en la comunidad sede para presenciar el encendido del Fuego Nuevo, que se mantendrá encendido durante todo el año en esa comunidad.",
+      "Hay que contar la historia con honestidad: la ceremonia actual no se ha celebrado sin interrupción desde tiempos prehispánicos. El culto al fuego sí es antiguo —la Relación de Michoacán cuenta que en los templos purépechas ardían hogueras que nunca debían apagarse—, pero la fiesta del Año Nuevo tal como hoy se conoce es una recuperación moderna. Se celebró por primera vez en 1983, en la explanada de las yácatas de Tzintzuntzan, con un grupo de unas cincuenta personas, después de varios años de preparación por parte de maestros, profesionistas y comunidades que querían fortalecer la identidad purépecha.",
+      "Desde 1983 la celebración no se ha interrumpido y cada año cambia de sede, rotando entre las cuatro regiones purépechas. Han sido sedes Tzintzuntzan, Ihuatzio, Nurío, Angahuan, Janitzio, Erongarícuaro, Ocumicho y Santa Clara del Cobre, entre muchas otras. Antes de la ceremonia, los cargueros del fuego realizan una caminata visitando comunidades, llevando el Fuego Abuelo, Tata Ch'upiri, desde la sede anterior hasta la nueva. Los símbolos de la fiesta son el fuego, la piedra calendario, la bandera purépecha y el bastón de mando.",
+      "La celebración tiene reglas claras que la propia comunidad defiende: no participan partidos políticos, ni religiones occidentales, ni instituciones de gobierno como organizadoras. Es una fiesta autónoma del pueblo purépecha, hecha para fortalecer su orgullo e identidad. La Secretaría de Cultura de Michoacán ha pedido a los visitantes disfrutarla con respeto y bajo las normas de la tradición. Así, cada 1 de febrero, cuando se enciende el Fuego Nuevo, no solo empieza un año: se renueva el compromiso de un pueblo con su historia.",
+    ],
+    datosCuriosos: [
+      "La primera celebración moderna, en 1983 en Tzintzuntzan, reunió solo a unas cincuenta personas; hoy acuden miles de personas de las cuatro regiones purépechas.",
+      "El fuego encendido el 1 de febrero se resguarda en la comunidad sede durante todo el año, hasta que se entrega a la siguiente sede en la caminata del año siguiente.",
+    ],
+    preguntas: [
+      PreguntaCultura(
+        pregunta: "¿Cuándo se celebra el Año Nuevo Purépecha?",
+        opciones: [
+          "El 1 de enero",
+          "El 1 de febrero",
+          "El 21 de marzo",
+          "El 2 de noviembre",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Qué significa Kurhíkuaeri K'uínchekua?",
+        opciones: [
+          "La danza de los viejitos",
+          "La ofrenda para las ánimas",
+          "La ceremonia del Fuego Nuevo",
+          "El canto del lago",
+        ],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "¿En qué año y dónde se celebró por primera vez la ceremonia moderna del Fuego Nuevo?",
+        opciones: [
+          "En 1983, en las yácatas de Tzintzuntzan",
+          "En 1522, en Pátzcuaro",
+          "En 2010, en Morelia",
+          "En 1540, en Janitzio",
+        ],
+        correcta: 0,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "Según la tradición, ¿qué marca la fecha del 1 de febrero a medianoche?",
+        opciones: [
+          "La llegada de la mariposa monarca",
+          "La constelación de Orión llega a lo más alto del cielo",
+          "El lago de Pátzcuaro se llena de velas",
+          "Comienza la temporada de lluvias",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Qué pasa con la sede de la celebración cada año?",
+        opciones: [
+          "Siempre es Tzintzuntzan",
+          "La elige el gobierno del estado",
+          "Rota entre las cuatro regiones purépechas",
+          "Se decide por sorteo entre todo México",
+        ],
+        correcta: 2,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Ch\'ipiri jimbanhi', espanol: 'El fuego nuevo'),
+      FraseCultura(purepecha: 'Ji ch\'ipiri exesïnka', espanol: 'Yo veo el fuego'),
+      FraseCultura(purepecha: 'Jucha kw\'inchikwarhu warhasïnkakxï', espanol: 'Nosotros bailamos en la fiesta'),
+      FraseCultura(purepecha: 'Jurhiata sesi', espanol: 'El sol es bueno'),
+      FraseCultura(purepecha: 'Jimpamki uexurhini sesi', espanol: 'El año nuevo es bueno'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ch\'ipiri jimbanhi»?',
+        opciones: ['El sol es bueno', 'El fuego nuevo', 'Yo veo el fuego', 'El año nuevo es bueno'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Nosotros bailamos en la fiesta» en purépecha?',
+        opciones: ['Jurhiata sesi', 'Ji ch\'ipiri exesïnka', 'Jucha kw\'inchikwarhu warhasïnkakxï', 'Jimpamki uexurhini sesi'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «ch\'ipiri» en purépecha?',
+        opciones: ['sol', 'fiesta', 'fuego', 'año'],
+        correcta: 2,
+      ),
+    ],
+  ),
+  TemaCultura(
+    clave: 'uarhukua',
+    titulo: 'La uarhukua',
+    subtitulo: 'El juego de pelota con bastón y bola encendida',
+    icono: Icons.sports_hockey_outlined,
+    parrafos: [
+      "Imagina un partido de hockey, pero de noche, con una pelota de madera en llamas. Eso es la uarhukua, el juego de pelota tradicional del pueblo purépecha, también llamado uárhukua ch'anakua, “juego de los bastones”. Dos equipos se enfrentan en una cancha larga y angosta, golpeando la pelota con bastones curvos de madera para llevarla hasta la meta contraria. Cada anotación se llama jatsíraku. No se vale tocar la pelota con las manos ni con los pies, ni levantar el bastón más arriba de la cintura.",
+      "El juego tiene tres variantes, según la Comisión Nacional de Cultura Física y Deporte (CONADE). En la más común, la pelota es de trapo: tiras de algodón enrolladas y forradas con una red de mecate, de unos 12 a 14 centímetros de diámetro. En la segunda, la pelota es de madera de colorín, se remoja en combustible y se enciende para jugar de noche: es la famosa pelota encendida, que al volar deja una estela de fuego, como un cometa o un pequeño sol cruzando la oscuridad. La tercera variante usa una pelota pequeña de piedra volcánica y un bastón en forma de pala. Los bastones se hacen de maderas resistentes como tejocote, encino o cerezo, y miden entre la cintura y la axila del jugador.",
+      "El simbolismo es el corazón del juego. La pelota encendida representa al sol recorriendo el cielo, y el partido representa la lucha diaria entre la luz y la oscuridad, el día y la noche, la vida y la muerte. La Relación de Michoacán, el documento del siglo XVI que recoge la tradición purépecha, cuenta que dos dioses se enfrentaron en un juego de pelota: Cupanzieeri, cuyo nombre también significa “jugador de pelota” y se asocia con el sol, contra Achuri-Hirepe, que representa a la noche que se apresura. Cada partido, en cierto modo, repite ese enfrentamiento cósmico.",
+      "¿Qué tan antiguo es? Los juegos de pelota con bastón aparecen representados en figurillas de las culturas del occidente de México y en murales de Teotihuacan, y se habla de una antigüedad de más de tres mil años para este tipo de juegos en América. No se puede asegurar la fecha exacta de origen de la uarhukua, pero las fuentes coinciden en que es un juego prehispánico que se conservó por tradición oral, de generación en generación, dentro de las familias y comunidades purépechas. Antes se jugaba entre comunidades vecinas, sin límite de jugadores ni de tiempo: la meta era llevar la pelota hasta el pueblo contrario.",
+      "Hoy la uarhukua se sigue jugando en comunidades de las cuatro regiones purépechas, como Caltzontzin, Paracho, Nurío, Zacán, Angahuan y la ribera del lago de Pátzcuaro, y también en la Ciudad de México, donde juegan mujeres y hombres. En 2004 el juego fue incorporado a la Olimpiada Nacional como deporte autóctono. El partido comienza con un ritual: los capitanes se colocan frente a frente en el centro de la cancha y golpean tres veces sus bastones entre sí antes de poner la pelota en juego. Así, entre fuego y bastones, un juego milenario sigue vivo.",
+    ],
+    datosCuriosos: [
+      "La pelota encendida es de madera de colorín y se remoja en combustible durante dos o tres días antes del partido; antiguamente se cubría con resina de pino para que ardiera más tiempo.",
+      "Antes, los partidos eran entre pueblos: no había límite de jugadores ni de tiempo, y la meta era llevar la pelota hasta la comunidad contraria.",
+    ],
+    preguntas: [
+      PreguntaCultura(
+        pregunta: "¿Qué es la uarhukua?",
+        opciones: [
+          "Una danza con máscaras de viejito",
+          "El juego de pelota purépecha con bastones",
+          "Una red para pescar en el lago",
+          "Un canto tradicional",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: "¿De qué está hecha la pelota encendida que se juega de noche?",
+        opciones: [
+          "De piedra volcánica",
+          "De trapo con red de mecate",
+          "De madera de colorín remojada en combustible",
+          "De hule macizo",
+        ],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Qué representa la pelota encendida según la tradición?",
+        opciones: [
+          "La luna llena",
+          "El sol recorriendo el cielo, en la lucha entre la luz y la oscuridad",
+          "La mariposa monarca",
+          "El fuego de la cocina",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "Según la Relación de Michoacán, ¿qué dos dioses se enfrentaron en un juego de pelota?",
+        opciones: [
+          "Tariácuri y Tangáxoan",
+          "Cupanzieeri y Achuri-Hirepe",
+          "Kurhíkuaeri y Tata Jurhiata",
+          "Axayácatl y Tzitzipandácuare",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Cómo comienza el partido de uarhukua?",
+        opciones: [
+          "Con un volado de moneda",
+          "Los capitanes golpean tres veces sus bastones entre sí en el centro de la cancha",
+          "Con una pirekua cantada por los dos equipos",
+          "Lanzando la pelota desde la meta",
+        ],
+        correcta: 1,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Ji ch\'anasïnka', espanol: 'Yo juego'),
+      FraseCultura(purepecha: 'Ima ch\'anasïndi', espanol: 'Él juega'),
+      FraseCultura(purepecha: 'Ji uirhipu exesïnka', espanol: 'Yo veo la pelota'),
+      FraseCultura(purepecha: 'Ji chúrikwa ch\'anasïnka', espanol: 'Yo juego en la noche'),
+      FraseCultura(purepecha: 'Uárhukua sesi', espanol: 'El juego de pelota es bueno'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji ch\'anasïnka»?',
+        opciones: ['Él juega', 'Yo juego', 'Yo veo la pelota', 'Yo juego en la noche'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Yo juego en la noche» en purépecha?',
+        opciones: ['Uárhukua sesi', 'Ji uirhipu exesïnka', 'Ji chúrikwa ch\'anasïnka', 'Ima ch\'anasïndi'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «ch\'anani» en purépecha?',
+        opciones: ['bailar', 'cantar', 'jugar', 'pescar'],
+        correcta: 2,
+      ),
+    ],
+  ),
+  TemaCultura(
+    clave: 'angangueo-monarca',
+    titulo: 'Angangueo y la mariposa monarca',
+    subtitulo: 'El pueblo minero que recibe a millones de alas',
+    icono: Icons.park_outlined,
+    parrafos: [
+      "En el oriente de Michoacán, entre montañas cubiertas de bosque, está Mineral de Angangueo. Su nombre es de origen purépecha y se ha interpretado como “pueblo entre montañas”, “a la entrada de la cueva”, “cosa muy alta” o “dentro del bosque”. Es un pueblo de calles empinadas y casas de colores, incorporado al programa Pueblos Mágicos en 2012. Su historia tiene dos grandes protagonistas: primero la plata de sus minas, y hoy la mariposa monarca.",
+      "La riqueza minera de Angangueo se descubrió en 1792, cuando dos gambusinos, Eligio Barrios y José Moreno, encontraron la primera veta de plata, llamada la Descubridora, el 28 de octubre, día de San Simón. Por eso el santo patrono del pueblo es San Simón Celador. Llegó una avalancha de mineros y comerciantes, y en pocos años Angangueo se convirtió en un importante centro minero, con su propia Diputación de Minería desde 1802. Sus minas de oro y plata fueron explotadas por españoles, alemanes, ingleses, franceses y norteamericanos. La época de esplendor dejó templos y casonas que todavía se ven en el pueblo.",
+      "La minería también trajo tragedias. En 1953, un desastre en la mina de Dolores causó la muerte de 25 mineros, y las minas pasaron a manos del Estado. La explotación continuó hasta 1991, cuando cerró por incosteable, al desplomarse el precio de la plata. En febrero de 2010, lluvias atípicas provocaron deslaves e inundaciones que arrasaron parte del pueblo y obligaron a reubicar a muchas familias. Angangueo ha tenido que reinventarse más de una vez, y su nueva etapa llegó volando, con alas anaranjadas.",
+      "Cada otoño, millones de mariposas monarca viajan más de 4,000 kilómetros desde Canadá y Estados Unidos hasta los bosques de oyamel del oriente de Michoacán y el Estado de México, donde pasan el invierno agrupadas en los árboles, doblando las ramas con su peso colectivo. Es una de las migraciones más largas de todos los insectos. Para protegerla se creó la Reserva de la Biosfera Mariposa Monarca, de 56,259 hectáreas, que en 2008 fue declarada Patrimonio Mundial Natural por la UNESCO. La generación que hace el viaje de regreso al norte vive hasta ocho meses, por eso se le llama generación Matusalén.",
+      "Cerca de Angangueo están dos de los santuarios más visitados: Sierra Chincua, en el propio municipio de Angangueo, y El Rosario, en el municipio vecino de Ocampo, el más grande y visitado de la reserva. La temporada de visita va de noviembre a marzo, y enero y febrero suelen ser los mejores meses para ver el vuelo, cuando el sol calienta y las mariposas despliegan las alas. Las visitas se hacen con guías locales de los ejidos, en silencio y sin tocar a las mariposas. Así, el pueblo que antes vivía de sacar plata de la montaña hoy vive de cuidar el bosque donde duermen millones de mariposas.",
+    ],
+    datosCuriosos: [
+      "La primera veta de plata de Angangueo se descubrió el 28 de octubre de 1792, día de San Simón, y por eso San Simón Celador es el patrono del pueblo.",
+      "La mariposa monarca que viaja de regreso al norte vive hasta ocho meses, mucho más que las generaciones normales, que viven solo unas semanas; por eso se le llama generación Matusalén (CONANP).",
+    ],
+    preguntas: [
+      PreguntaCultura(
+        pregunta: "¿Qué significa el nombre Angangueo, de origen purépecha?",
+        opciones: [
+          "Lugar de colibríes",
+          "Pueblo entre montañas o dentro del bosque",
+          "Lugar de la pesca",
+          "Cerro de la plata",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: "¿En qué año se descubrió la primera veta de plata de Angangueo?",
+        opciones: ["En 1522", "En 1792", "En 1910", "En 2008"],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "¿Cuántos kilómetros recorren las mariposas monarca desde Canadá y Estados Unidos hasta Michoacán?",
+        opciones: [
+          "Unos 400 kilómetros",
+          "Más de 4,000 kilómetros",
+          "Unos 40 kilómetros",
+          "Más de 40,000 kilómetros",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "¿En qué año fue declarada Patrimonio Mundial Natural por la UNESCO la Reserva de la Biosfera Mariposa Monarca?",
+        opciones: ["En 1983", "En 2000", "En 2008", "En 2020"],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "¿Cuáles son los dos santuarios de la monarca cercanos a Angangueo?",
+        opciones: [
+          "Janitzio y Jarácuaro",
+          "Sierra Chincua y El Rosario",
+          "Tzintzuntzan e Ihuatzio",
+          "Paracho y Cherán",
+        ],
+        correcta: 1,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Parakata karharasïndi', espanol: 'La mariposa vuela'),
+      FraseCultura(purepecha: 'Ji p\'ukutapurhu xanharasïnka', espanol: 'Yo camino en el bosque'),
+      FraseCultura(purepecha: 'P\'ukutapu k\'éri', espanol: 'El bosque es grande'),
+      FraseCultura(purepecha: 'Parakata sesi jásï', espanol: 'La mariposa es bonita'),
+      FraseCultura(purepecha: 'Jucha parakatani exesïnkakxï', espanol: 'Nosotros vemos la mariposa'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Parakata karharasïndi»?',
+        opciones: ['El bosque es grande', 'La mariposa vuela', 'Yo camino en el bosque', 'La mariposa es bonita'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Yo camino en el bosque» en purépecha?',
+        opciones: ['P\'ukutapu k\'éri', 'Parakata sesi jásï', 'Ji p\'ukutapurhu xanharasïnka', 'Jucha parakatani exesïnkakxï'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «p\'ukutapu» en purépecha?',
+        opciones: ['mariposa', 'cerro', 'bosque', 'lago'],
+        correcta: 2,
+      ),
+    ],
+  ),
+  TemaCultura(
+    clave: 'danza-mariposa',
+    titulo: 'La danza de la mariposa en el lago',
+    subtitulo: 'Los pescadores de Janitzio y sus redes con alas',
+    icono: Icons.sailing_outlined,
+    parrafos: [
+      "Si llegas en lancha a la isla de Janitzio, en el lago de Pátzcuaro, verás una imagen que parece un baile sobre el agua: pescadores de pie en sus canoas, levantando y hundiendo unas redes grandes y redondas que se abren como alas. Son las redes mariposa, llamadas así por su forma, parecida a las alas de una mariposa. Es una técnica de pesca tradicional purépecha, usada desde tiempos prehispánicos para pescar charales, unos peces pequeños y plateados, y también el famoso pescado blanco del lago.",
+      "La red mariposa es una red elíptica o circular montada en un aro con un mango largo. El pescador, de pie en su canoa de madera, la sumerge en el agua y la levanta con un movimiento amplio y acompasado, una y otra vez, revisando si atrapó peces. Cuando varios pescadores trabajan cerca, sus redes subiendo y bajando al mismo ritmo parecen una coreografía, y por eso mucha gente le dice a esta pesca “la danza de la mariposa”. En la Noche de Muertos, los pescadores salen con veladoras en sus canoas y redes, iluminando el lago para guiar a las ánimas, como ya viste en el tema de la Noche de Muertos en Janitzio.",
+      "La pesca del lago tiene también sus danzas en tierra firme. En Janitzio se baila la Danza del Pescado Blanco, en la que los danzantes, vestidos de manta blanca bordada, imitan con sus movimientos el lanzamiento de las redes y el nado del pez. Según cuentan los propios conservadores de la danza, se bailó por primera vez en 1938, para agradecer al presidente Lázaro Cárdenas la construcción del monumento a Morelos que corona la isla; después se fue olvidando, hasta que maestros de Misiones Culturales la rescataron, y desde 1987 el grupo Xanicha de Janitzio la mantiene viva. Se baila en fiestas como Corpus Christi, el 30 de septiembre en honor a San Jerónimo, patrono de la isla, y el 1 de noviembre.",
+      "También existe el Baile de las Mariposas, registrado en grabaciones de danzas de la región lacustre: lo bailaban cuatro parejas, los hombres empuñando su red mariposa y las mujeres sosteniendo una batea decorada con laca, todos con la indumentaria tradicional de la región: camisa y calzón de manta bordados, ceñidor rojo, huaraches y sombrero de palma de Jarácuaro. Las danzas de pesca de la región se consideran de origen prehispánico: en otro tiempo se hacían en honor al dios protector de la pesca, para pedirle una buena jornada en el lago.",
+      "Hoy la danza y la pesca enfrentan un problema serio: el pescado blanco y el charal han disminuido mucho por la contaminación del lago y la pesca excesiva, y los pescadores cuentan que a veces en toda una jornada apenas sacan un kilo de pescado. Por eso, muchos pescadores ahora hacen demostraciones de la pesca con red mariposa para los visitantes, como una forma de ganarse la vida y de mostrar la tradición. La Secretaría de Cultura de Michoacán trabaja con las comunidades del lago para salvaguardar estas danzas. Cuidar el lago es cuidar la danza: sin peces, la mariposa de red se queda sin vuelo.",
+    ],
+    datosCuriosos: [
+      "La Danza del Pescado Blanco de Janitzio se bailó por primera vez en 1938, para agradecer la construcción del monumento a Morelos; el grupo Xanicha la rescató y la baila desde 1987.",
+      "Otra red tradicional del lago es el chinchorro, la más grande: puede medir hasta 250 metros de largo, con flotadores y contrapesos.",
+    ],
+    preguntas: [
+      PreguntaCultura(
+        pregunta: "¿Por qué se llaman redes mariposa las redes de los pescadores de Janitzio?",
+        opciones: [
+          "Porque están hechas con alas de mariposa",
+          "Por su forma redonda que se abre como alas al levantarla",
+          "Porque solo se usan en noviembre",
+          "Porque atrapan mariposas monarca",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Qué peces se pescan tradicionalmente con la red mariposa?",
+        opciones: [
+          "Truchas y salmones",
+          "Charales y pescado blanco",
+          "Atún y sardina",
+          "Bagre y mojarra del mar",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "¿Para qué se bailó por primera vez la Danza del Pescado Blanco en 1938?",
+        opciones: [
+          "Para celebrar la llegada de la mariposa monarca",
+          "Para agradecer la construcción del monumento a Morelos en Janitzio",
+          "Para pedir lluvia para la milpa",
+          "Para inaugurar el muelle de Pátzcuaro",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Qué imitan los movimientos de la Danza del Pescado Blanco?",
+        opciones: [
+          "El zapateado de los viejitos",
+          "El lanzamiento de las redes y el nado del pez",
+          "El vuelo de la mariposa monarca",
+          "El juego de pelota con bastón",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta:
+            "¿Por qué muchos pescadores hacen hoy demostraciones de la pesca con red mariposa para visitantes?",
+        opciones: [
+          "Porque está prohibido pescar de noche",
+          "Porque el pescado blanco y el charal han disminuido y la pesca ya no alcanza para vivir",
+          "Porque las redes ya no se fabrican",
+          "Porque el lago se secó por completo",
+        ],
+        correcta: 1,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Ji japundarhu uarhusïnka', espanol: 'Yo pesco en el lago'),
+      FraseCultura(purepecha: 'Ima icharhutarhu uarhusïndi', espanol: 'Él pesca en la canoa'),
+      FraseCultura(purepecha: 'Ji kuruchi exesïnka', espanol: 'Yo veo el pez'),
+      FraseCultura(purepecha: 'Japunda sesi jásï', espanol: 'El lago es bonito'),
+      FraseCultura(purepecha: 'Warhariicha japundarhu warhasïndikxï', espanol: 'Los danzantes bailan en el lago'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji japundarhu uarhusïnka»?',
+        opciones: ['Él pesca en la canoa', 'Yo pesco en el lago', 'Yo veo el pez', 'El lago es bonito'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Los danzantes bailan en el lago» en purépecha?',
+        opciones: ['Japunda sesi jásï', 'Ji kuruchi exesïnka', 'Warhariicha japundarhu warhasïndikxï', 'Ima icharhutarhu uarhusïndi'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «uarhuni» en purépecha?',
+        opciones: ['bailar', 'jugar', 'pescar', 'volar'],
+        correcta: 2,
+      ),
+    ],
+  ),
 ];
