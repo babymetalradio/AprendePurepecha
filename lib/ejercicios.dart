@@ -15,8 +15,19 @@ import 'viejito.dart';
 /// Quiz, escucha y emparejar, con alcance elegible (todas las
 /// palabras, las favoritas o una lección).
 
-const _colorCorrecta = Color(0xFF2E7D32);
-const _colorIncorrecta = Color(0xFF8E2F2F);
+/// Estados tras responder, pensados para el fondo crema:
+/// fondos suaves con borde fuerte y texto oscuro siempre legible.
+const _fondoCorrecta = Color(0xFFDFF0DC); // verde suave
+const _fondoIncorrecta = Color(0xFFF9DEDC); // rojo suave
+const _colorIncorrecta = Color(0xFFB3261E); // rojo oscuro, legible
+const _fondoSeleccionada = Color(0xFFFFECB3); // ámbar suave
+const _fondoLogro = Color(0xFFFFF0C2); // ámbar suave
+const _colorAmbarTexto = Color(0xFF9A6200); // ámbar oscuro para texto
+
+/// Degradado propio de cada ejercicio, como en el mockup aprobado.
+const _degradadoQuiz = [Color(0xFF2E7D32), Color(0xFF1B5E20)];
+const _degradadoEscucha = [Color(0xFFF9A825), Color(0xFFE65100)];
+const _degradadoEmparejar = [Color(0xFF1565C0), Color(0xFF0D47A1)];
 
 /// Mínimo de palabras para que un ejercicio se pueda jugar.
 const _minimoOpciones = 4; // quiz y escucha: 4 opciones
@@ -72,6 +83,7 @@ class _PantallaPracticarState extends State<PantallaPracticar> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: colorPanel,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
           'Faltan palabras',
           style: TextStyle(color: colorTexto),
@@ -109,8 +121,9 @@ class _PantallaPracticarState extends State<PantallaPracticar> {
           (a) => a.clave == _alcanceClave,
           orElse: () => alcances.first,
         );
-        final conTraduccion =
-            alcance.palabras.where((p) => p.espanol.trim().isNotEmpty).length;
+        final conTraduccion = alcance.palabras
+            .where((p) => p.espanol.trim().isNotEmpty)
+            .length;
         final conAudio = alcance.palabras.where((p) => p.tieneAudio).length;
         return Scaffold(
           body: SafeArea(
@@ -145,10 +158,24 @@ class _PantallaPracticarState extends State<PantallaPracticar> {
                             setState(() => _alcanceClave = a.clave),
                         showCheckmark: false,
                         backgroundColor: colorPanel,
-                        selectedColor: colorBoton,
-                        side: BorderSide.none,
+                        selectedColor: colorAmbarClaro,
+                        side: BorderSide(
+                          color: a.clave == alcance.clave
+                              ? colorAmbar
+                              : colorBorde,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 4,
+                        ),
                         labelStyle: TextStyle(
                           fontSize: 15,
+                          fontWeight: a.clave == alcance.clave
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                           color: a.clave == alcance.clave
                               ? colorTexto
                               : colorTenue,
@@ -159,6 +186,7 @@ class _PantallaPracticarState extends State<PantallaPracticar> {
                 const SizedBox(height: 24),
                 _TarjetaEjercicio(
                   icono: Icons.quiz_outlined,
+                  degradado: _degradadoQuiz,
                   titulo: 'Quiz',
                   descripcion: 'Elige la traducción correcta',
                   detalle: conTraduccion >= _minimoOpciones
@@ -171,16 +199,19 @@ class _PantallaPracticarState extends State<PantallaPracticar> {
                       );
                       return;
                     }
-                    _abrir(_PantallaQuiz(
-                      alcance: alcance.palabras,
-                      todas: todas,
-                      nombreAlcance: alcance.nombre,
-                    ));
+                    _abrir(
+                      _PantallaQuiz(
+                        alcance: alcance.palabras,
+                        todas: todas,
+                        nombreAlcance: alcance.nombre,
+                      ),
+                    );
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 _TarjetaEjercicio(
                   icono: Icons.headphones_outlined,
+                  degradado: _degradadoEscucha,
                   titulo: 'Escucha',
                   descripcion: 'Oye la palabra y elige cuál es',
                   detalle: conAudio >= _minimoOpciones
@@ -193,16 +224,19 @@ class _PantallaPracticarState extends State<PantallaPracticar> {
                       );
                       return;
                     }
-                    _abrir(_PantallaEscucha(
-                      alcance: alcance.palabras,
-                      todas: todas,
-                      nombreAlcance: alcance.nombre,
-                    ));
+                    _abrir(
+                      _PantallaEscucha(
+                        alcance: alcance.palabras,
+                        todas: todas,
+                        nombreAlcance: alcance.nombre,
+                      ),
+                    );
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 _TarjetaEjercicio(
                   icono: Icons.swap_horiz,
+                  degradado: _degradadoEmparejar,
                   titulo: 'Emparejar',
                   descripcion: 'Une cada palabra con su traducción',
                   detalle: conTraduccion >= _minimoPares
@@ -215,10 +249,12 @@ class _PantallaPracticarState extends State<PantallaPracticar> {
                       );
                       return;
                     }
-                    _abrir(_PantallaEmparejar(
-                      alcance: alcance.palabras,
-                      nombreAlcance: alcance.nombre,
-                    ));
+                    _abrir(
+                      _PantallaEmparejar(
+                        alcance: alcance.palabras,
+                        nombreAlcance: alcance.nombre,
+                      ),
+                    );
                   },
                 ),
                 const SizedBox(height: 28),
@@ -232,9 +268,11 @@ class _PantallaPracticarState extends State<PantallaPracticar> {
   }
 }
 
-/// Tarjeta de un ejercicio en el menú Practicar.
+/// Tarjeta de un ejercicio en el menú Practicar: degradado de
+/// color propio, ícono grande blanco y textos blancos encima.
 class _TarjetaEjercicio extends StatelessWidget {
   final IconData icono;
+  final List<Color> degradado;
   final String titulo;
   final String descripcion;
   final String detalle;
@@ -242,6 +280,7 @@ class _TarjetaEjercicio extends StatelessWidget {
 
   const _TarjetaEjercicio({
     required this.icono,
+    required this.degradado,
     required this.titulo,
     required this.descripcion,
     required this.detalle,
@@ -250,55 +289,87 @@ class _TarjetaEjercicio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: colorPanel,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: alTocar,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: colorBoton,
-                  borderRadius: BorderRadius.circular(14),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: degradado,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: degradado.last.withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(24),
+        child: InkWell(
+          onTap: alTocar,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(icono, color: Colors.white, size: 36),
                 ),
-                child: Icon(icono, color: colorAcento, size: 30),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      titulo,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: colorTexto,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        titulo,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      descripcion,
-                      style:
-                          const TextStyle(fontSize: 15, color: colorTenue),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      detalle,
-                      style:
-                          const TextStyle(fontSize: 14, color: colorAcento),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        descripcion,
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: Colors.white.withValues(alpha: 0.92),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          detalle,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const Icon(Icons.chevron_right, color: colorTenue, size: 28),
-            ],
+                const Icon(Icons.chevron_right, color: Colors.white, size: 28),
+              ],
+            ),
           ),
         ),
       ),
@@ -338,6 +409,31 @@ List<String> _distractores({
   return resultado;
 }
 
+/// Barra de progreso animada sobre crema: track claro y avance
+/// de color, con esquinas redondeadas.
+class _BarraProgreso extends StatelessWidget {
+  final double fraccion;
+  final Color color;
+
+  const _BarraProgreso({required this.fraccion, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: fraccion.clamp(0.0, 1.0)),
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOut,
+      builder: (context, valor, _) => LinearProgressIndicator(
+        value: valor,
+        minHeight: 10,
+        borderRadius: BorderRadius.circular(99),
+        backgroundColor: colorTrack,
+        valueColor: AlwaysStoppedAnimation<Color>(color),
+      ),
+    );
+  }
+}
+
 /// Contador de la ronda: pregunta actual, aciertos y barra.
 class _ContadorRonda extends StatelessWidget {
   final int actual;
@@ -360,21 +456,42 @@ class _ContadorRonda extends StatelessWidget {
             Expanded(
               child: Text(
                 'Pregunta $actual de $total',
-                style: const TextStyle(fontSize: 16, color: colorTenue),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: colorTexto,
+                ),
               ),
             ),
-            Text(
-              'Aciertos: $aciertos',
-              style: const TextStyle(fontSize: 16, color: colorAcento),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: _fondoSeleccionada,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: colorAmbarClaro),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.star, color: colorAmbar, size: 17),
+                  const SizedBox(width: 5),
+                  Text(
+                    'Aciertos: $aciertos',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: _colorAmbarTexto,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        LinearProgressIndicator(
-          value: total > 0 ? actual / total : 0,
-          minHeight: 8,
-          backgroundColor: colorPanel,
-          valueColor: const AlwaysStoppedAnimation<Color>(colorAcento),
+        const SizedBox(height: 10),
+        _BarraProgreso(
+          fraccion: total > 0 ? actual / total : 0,
+          color: colorAcento,
         ),
       ],
     );
@@ -384,6 +501,8 @@ class _ContadorRonda extends StatelessWidget {
 enum _EstadoOpcion { normal, correcta, incorrecta, atenuada }
 
 /// Botón de una opción de respuesta, con su estado tras contestar.
+/// Tarjeta crema con borde; correcto en verde suave con borde
+/// verde e incorrecto en rojo suave con borde rojo.
 class _BotonOpcion extends StatelessWidget {
   final String texto;
   final _EstadoOpcion estado;
@@ -397,37 +516,92 @@ class _BotonOpcion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fondo, colorTextoOpcion, icono) = switch (estado) {
-      _EstadoOpcion.normal => (colorPanel, colorTexto, null),
-      _EstadoOpcion.correcta => (_colorCorrecta, colorTexto, Icons.check),
-      _EstadoOpcion.incorrecta => (_colorIncorrecta, colorTexto, Icons.close),
-      _EstadoOpcion.atenuada => (colorPanel, colorTenue, null),
+    final (
+      fondo,
+      borde,
+      colorTextoOpcion,
+      icono,
+      colorIcono,
+    ) = switch (estado) {
+      _EstadoOpcion.normal => (
+        colorPanel,
+        colorBorde,
+        colorTexto,
+        null,
+        colorTexto,
+      ),
+      _EstadoOpcion.correcta => (
+        _fondoCorrecta,
+        colorAcento,
+        colorTexto,
+        Icons.check_circle,
+        colorAcento,
+      ),
+      _EstadoOpcion.incorrecta => (
+        _fondoIncorrecta,
+        _colorIncorrecta,
+        colorTexto,
+        Icons.cancel,
+        _colorIncorrecta,
+      ),
+      _EstadoOpcion.atenuada => (
+        colorFondo,
+        colorBorde,
+        colorTenue,
+        null,
+        colorTenue,
+      ),
     };
-    return Material(
-      color: fondo,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: alTocar,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  texto,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 19, color: colorTextoOpcion),
+    final respondida =
+        estado == _EstadoOpcion.correcta || estado == _EstadoOpcion.incorrecta;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      decoration: BoxDecoration(
+        color: fondo,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borde, width: respondida ? 2 : 1),
+        boxShadow: respondida
+            ? const []
+            : const [
+                BoxShadow(
+                  color: colorSombra,
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
                 ),
-              ),
-              if (icono != null) ...[
-                const SizedBox(width: 6),
-                Icon(icono, color: colorTexto, size: 22),
               ],
-            ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: alTocar,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    texto,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: respondida
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                      color: colorTextoOpcion,
+                    ),
+                  ),
+                ),
+                if (icono != null) ...[
+                  const SizedBox(width: 6),
+                  Icon(icono, color: colorIcono, size: 22),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -465,10 +639,10 @@ class _Opciones extends StatelessWidget {
             estado: elegida == null
                 ? _EstadoOpcion.normal
                 : opcion == correcta
-                    ? _EstadoOpcion.correcta
-                    : opcion == elegida
-                        ? _EstadoOpcion.incorrecta
-                        : _EstadoOpcion.atenuada,
+                ? _EstadoOpcion.correcta
+                : opcion == elegida
+                ? _EstadoOpcion.incorrecta
+                : _EstadoOpcion.atenuada,
             alTocar: elegida == null ? () => alElegir(opcion) : null,
           ),
       ],
@@ -510,9 +684,16 @@ class _ImagenPalabraState extends State<_ImagenPalabra> {
   Widget build(BuildContext context) {
     final archivo = _archivo;
     if (archivo == null) return const SizedBox(height: 60);
-    return SizedBox(
-      height: 170,
-      child: Center(child: Image.file(archivo, fit: BoxFit.contain)),
+    return Center(
+      child: Container(
+        height: 190,
+        padding: const EdgeInsets.all(10),
+        decoration: decoracionTarjeta(radio: 24),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Image.file(archivo, fit: BoxFit.contain),
+        ),
+      ),
     );
   }
 }
@@ -537,95 +718,137 @@ class _FinRonda extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Center(child: ViejitoBailando(alto: 170)),
-          const SizedBox(height: 20),
-          const Text(
-            '¡Ronda terminada!',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              color: colorTexto,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: ViejitoBailando(alto: 170)),
+            const SizedBox(height: 20),
+            const Text(
+              '¡Ronda terminada!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: colorTexto,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            detalle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 21, color: colorAcento),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            mensaje,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, color: colorTenue),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.toll, color: colorEstrella, size: 24),
-              const SizedBox(width: 6),
-              Text(
-                '+$puntosGanados puntos · Total: ${Progreso.instancia.puntos}',
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: colorTexto,
+            const SizedBox(height: 8),
+            Text(
+              detalle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: colorAcento,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              mensaje,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, color: colorTenue),
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: _fondoLogro,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: colorAmbarClaro),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.toll, color: colorAmbar, size: 28),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '+$puntosGanados puntos · Total: '
+                        '${Progreso.instancia.puntos}',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: colorTexto,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            for (final logro in logrosNuevos) ...[
+              const SizedBox(height: 12),
+              Container(
+                decoration: BoxDecoration(
+                  color: _fondoLogro,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: colorAmbar, width: 1.5),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(logro.icono, color: colorAmbar, size: 30),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        '¡Logro nuevo! ${logro.titulo}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                          color: colorTexto,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
-          ),
-          for (final logro in logrosNuevos) ...[
-            const SizedBox(height: 12),
-            Container(
-              decoration: BoxDecoration(
-                color: colorBoton,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(logro.icono, color: colorEstrella, size: 28),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      '¡Logro nuevo! ${logro.titulo}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.bold,
-                        color: colorTexto,
-                      ),
-                    ),
+            const SizedBox(height: 28),
+            SizedBox(
+              height: 64,
+              child: ElevatedButton(
+                onPressed: alOtraRonda,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorBoton,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                ],
+                ),
+                child: const Text('Otra ronda', style: TextStyle(fontSize: 21)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 56,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorPanel,
+                  foregroundColor: colorTexto,
+                  elevation: 0,
+                  side: const BorderSide(color: colorBorde),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                child: const Text('Volver', style: TextStyle(fontSize: 19)),
               ),
             ),
           ],
-          const SizedBox(height: 28),
-          SizedBox(
-            height: 64,
-            child: ElevatedButton(
-              onPressed: alOtraRonda,
-              child: const Text('Otra ronda', style: TextStyle(fontSize: 21)),
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 56,
-            child: ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              style: ElevatedButton.styleFrom(backgroundColor: colorPanel),
-              child: const Text('Volver', style: TextStyle(fontSize: 19)),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -837,7 +1060,7 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
                                       fontWeight: FontWeight.bold,
                                       color: _elegida == _pregunta.correcta
                                           ? colorAcento
-                                          : const Color(0xFFE57373),
+                                          : _colorIncorrecta,
                                     ),
                                   ),
                           ),
@@ -854,8 +1077,8 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
                       _elegida == null
                           ? 'Elige una opción'
                           : _indice >= _preguntas.length - 1
-                              ? 'Ver resultado'
-                              : 'Siguiente',
+                          ? 'Ver resultado'
+                          : 'Siguiente',
                       style: const TextStyle(fontSize: 21),
                     ),
                   ),
@@ -1039,21 +1262,38 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Center(
-                            child: Material(
-                              color: colorBoton,
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                onTap: _reproducir,
-                                customBorder: const CircleBorder(),
-                                child: SizedBox(
-                                  width: 104,
-                                  height: 104,
-                                  child: Icon(
-                                    _reproduciendo
-                                        ? Icons.volume_up
-                                        : Icons.play_arrow,
-                                    color: colorAcento,
-                                    size: 54,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colorBoton,
+                                border: Border.all(
+                                  color: colorAmbarClaro,
+                                  width: 4,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: colorBoton.withValues(alpha: 0.35),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  onTap: _reproducir,
+                                  customBorder: const CircleBorder(),
+                                  child: SizedBox(
+                                    width: 104,
+                                    height: 104,
+                                    child: Icon(
+                                      _reproduciendo
+                                          ? Icons.volume_up
+                                          : Icons.play_arrow,
+                                      color: Colors.white,
+                                      size: 54,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1095,16 +1335,16 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
                                 : Text(
                                     _elegida == _pregunta.correcta
                                         ? '¡Correcto! ${_pregunta.palabra.purepecha}'
-                                            '${_pregunta.palabra.espanol.trim().isEmpty ? '' : ' = ${_pregunta.palabra.espanol}'}'
+                                              '${_pregunta.palabra.espanol.trim().isEmpty ? '' : ' = ${_pregunta.palabra.espanol}'}'
                                         : 'Era: ${_pregunta.palabra.purepecha}'
-                                            '${_pregunta.palabra.espanol.trim().isEmpty ? '' : ' = ${_pregunta.palabra.espanol}'}',
+                                              '${_pregunta.palabra.espanol.trim().isEmpty ? '' : ' = ${_pregunta.palabra.espanol}'}',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
                                       color: _elegida == _pregunta.correcta
                                           ? colorAcento
-                                          : const Color(0xFFE57373),
+                                          : _colorIncorrecta,
                                     ),
                                   ),
                           ),
@@ -1121,8 +1361,8 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
                       _elegida == null
                           ? 'Elige una opción'
                           : _indice >= _preguntas.length - 1
-                              ? 'Ver resultado'
-                              : 'Siguiente',
+                          ? 'Ver resultado'
+                          : 'Siguiente',
                       style: const TextStyle(fontSize: 21),
                     ),
                   ),
@@ -1139,6 +1379,8 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
 enum _EstadoCelda { normal, seleccionada, resuelta, error }
 
 /// Celda de emparejar (una palabra de cualquiera de las columnas).
+/// Clara sobre crema: seleccionada ámbar suave, emparejada verde
+/// suave y error rojo suave, siempre con texto oscuro.
 class _CeldaEmparejar extends StatelessWidget {
   final String texto;
   final _EstadoCelda estado;
@@ -1152,32 +1394,61 @@ class _CeldaEmparejar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fondo, borde, colorTextoCelda) = switch (estado) {
-      _EstadoCelda.normal => (colorPanel, Colors.transparent, colorTexto),
-      _EstadoCelda.seleccionada => (colorBoton, colorAcento, colorTexto),
-      _EstadoCelda.resuelta => (_colorCorrecta, Colors.transparent, colorTexto),
-      _EstadoCelda.error => (_colorIncorrecta, Colors.transparent, colorTexto),
+    final (fondo, borde) = switch (estado) {
+      _EstadoCelda.normal => (colorPanel, colorBorde),
+      _EstadoCelda.seleccionada => (_fondoSeleccionada, colorAmbar),
+      _EstadoCelda.resuelta => (_fondoCorrecta, colorAcento),
+      _EstadoCelda.error => (_fondoIncorrecta, _colorIncorrecta),
     };
-    return Material(
-      color: fondo,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: alTocar,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          height: 62,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borde, width: 2),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Center(
-            child: Text(
-              texto,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 18, color: colorTextoCelda),
+    final destacada = estado != _EstadoCelda.normal;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      height: 62,
+      decoration: BoxDecoration(
+        color: fondo,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borde, width: destacada ? 2 : 1),
+        boxShadow: destacada
+            ? const []
+            : const [
+                BoxShadow(
+                  color: colorSombra,
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
+                ),
+              ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: alTocar,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    texto,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: destacada
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                      color: colorTexto,
+                    ),
+                  ),
+                ),
+                if (estado == _EstadoCelda.resuelta) ...[
+                  const SizedBox(width: 6),
+                  const Icon(Icons.check_circle, color: colorAcento, size: 20),
+                ],
+              ],
             ),
           ),
         ),
@@ -1366,7 +1637,8 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
                         'Pares: ${_resueltos.length} de $_totalPares',
                         style: const TextStyle(
                           fontSize: 16,
-                          color: colorTenue,
+                          fontWeight: FontWeight.bold,
+                          color: colorTexto,
                         ),
                       ),
                     ),
@@ -1374,20 +1646,18 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
                       'Intentos: $_intentos',
                       style: const TextStyle(
                         fontSize: 16,
-                        color: colorAcento,
+                        fontWeight: FontWeight.bold,
+                        color: _colorAmbarTexto,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: _totalPares > 0
+                const SizedBox(height: 10),
+                _BarraProgreso(
+                  fraccion: _totalPares > 0
                       ? _resueltos.length / _totalPares
                       : 0,
-                  minHeight: 8,
-                  backgroundColor: colorPanel,
-                  valueColor:
-                      const AlwaysStoppedAnimation<Color>(colorAcento),
+                  color: colorAmbar,
                 ),
                 const SizedBox(height: 20),
                 const Text(

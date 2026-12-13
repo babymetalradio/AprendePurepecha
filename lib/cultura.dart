@@ -12,29 +12,72 @@ import 'viejito.dart';
 /// costumbres y datos curiosos purépechas, cada una con su quiz
 /// de 5 preguntas que da puntos como los ejercicios.
 
-const _colorCorrecta = Color(0xFF2E7D32);
-const _colorIncorrecta = Color(0xFF8E2F2F);
+/// Fondos suaves legibles sobre crema para el quiz y los datos.
+const _fondoCorrecta = Color(0xFFDFF0DC);
+const _textoCorrecta = Color(0xFF1B5E20);
+const _fondoIncorrecta = Color(0xFFFBE0D8);
+const _textoIncorrecta = Color(0xFF8E2F2F);
+const _bordeIncorrecta = Color(0xFFE0A08E);
+const _fondoDato = Color(0xFFFFF3D6);
+const _textoDato = Color(0xFF9A6500);
 
 /// Ilustración de un tema, desde el contenido descargable
 /// (`imagenes/cultura/clave.jpg`). Si el archivo no existe
-/// (contenido viejo), muestra [respaldo] sin romper nada.
+/// (contenido viejo), ImagenContenido muestra un recuadro
+/// crema con el ícono del tema, sin romper nada.
 class _IlustracionTema extends StatelessWidget {
   final TemaCultura tema;
-  final Widget respaldo;
+  final double? ancho;
+  final double? alto;
+  final double radio;
 
-  const _IlustracionTema({required this.tema, required this.respaldo});
+  const _IlustracionTema({
+    required this.tema,
+    this.ancho,
+    this.alto,
+    this.radio = 16,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: Contenido.archivoContenido(
-        'imagenes/cultura/${tema.clave}.jpg',
+    return ImagenContenido(
+      ruta: 'imagenes/cultura/${tema.clave}.jpg',
+      ancho: ancho,
+      alto: alto,
+      radio: radio,
+      iconoRespaldo: tema.icono,
+    );
+  }
+}
+
+/// Marca verde suave de "Completado".
+class _ChipCompletado extends StatelessWidget {
+  const _ChipCompletado();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _fondoCorrecta,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: colorAcento.withValues(alpha: 0.45)),
       ),
-      builder: (context, resultado) {
-        final archivo = resultado.data;
-        if (archivo == null) return respaldo;
-        return Image.file(archivo, fit: BoxFit.cover);
-      },
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_circle, color: colorAcento, size: 17),
+          SizedBox(width: 5),
+          Text(
+            'Completado',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: _textoCorrecta,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -62,24 +105,51 @@ class PantallaCultura extends StatelessWidget {
                   style: TextStyle(fontSize: 16, color: colorTenue),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: LinearProgressIndicator(
-                        value: total > 0 ? completados / total : 0,
-                        minHeight: 8,
-                        backgroundColor: colorPanel,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          colorAcento,
+                Container(
+                  decoration: decoracionTarjeta(radio: 20),
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      AnilloAvance(
+                        fraccion: total > 0 ? completados / total : 0,
+                        color: colorAcento,
+                        tamano: 54,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '$completados de $total temas',
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                                color: colorTexto,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              'temas completados',
+                              style: TextStyle(fontSize: 15, color: colorTenue),
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(99),
+                              child: LinearProgressIndicator(
+                                value: total > 0 ? completados / total : 0,
+                                minHeight: 8,
+                                backgroundColor: colorTrack,
+                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                  colorAcento,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      '$completados de $total temas',
-                      style: const TextStyle(fontSize: 15, color: colorTenue),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 20),
                 for (final tema in temasCultura) ...[
@@ -95,7 +165,8 @@ class PantallaCultura extends StatelessWidget {
   }
 }
 
-/// Tarjeta de un tema en la lista de Cultura.
+/// Tarjeta de un tema en la lista de Cultura: ilustración grande,
+/// título, subtítulo y marca verde si ya se completó.
 class _TarjetaTema extends StatelessWidget {
   final TemaCultura tema;
 
@@ -104,64 +175,58 @@ class _TarjetaTema extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final completado = Progreso.instancia.esTemaCompletado(tema.clave);
-    return Material(
-      color: colorPanel,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => PantallaLecturaCultura(tema: tema),
-            ),
-          );
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: colorFondo,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: _IlustracionTema(
-                  tema: tema,
-                  respaldo: Icon(tema.icono, color: colorAcento, size: 34),
-                ),
+    return Container(
+      decoration: decoracionTarjeta(radio: 22),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => PantallaLecturaCultura(tema: tema),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tema.titulo,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: colorTexto,
+            );
+          },
+          borderRadius: BorderRadius.circular(22),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                _IlustracionTema(tema: tema, ancho: 88, alto: 88, radio: 18),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tema.titulo,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: colorTexto,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      completado
-                          ? '✓ Completado · ${tema.subtitulo}'
-                          : tema.subtitulo,
-                      style: const TextStyle(fontSize: 15, color: colorTenue),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        tema.subtitulo,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.3,
+                          color: colorTenue,
+                        ),
+                      ),
+                      if (completado) ...[
+                        const SizedBox(height: 8),
+                        const _ChipCompletado(),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              if (completado)
-                const Icon(Icons.check_circle, color: colorAcento, size: 28)
-              else
+                const SizedBox(width: 6),
                 const Icon(Icons.chevron_right, color: colorTenue, size: 28),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -193,27 +258,22 @@ class PantallaLecturaCultura extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  completado
-                      ? '✓ Tema completado · ${tema.subtitulo}'
-                      : tema.subtitulo,
-                  style: const TextStyle(fontSize: 16, color: colorAcento),
+                  tema.subtitulo,
+                  style: const TextStyle(fontSize: 16, color: colorTenue),
                 ),
+                if (completado) ...[
+                  const SizedBox(height: 10),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: _ChipCompletado(),
+                  ),
+                ],
                 const SizedBox(height: 20),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                Container(
+                  decoration: decoracionTarjeta(radio: 24),
                   child: AspectRatio(
                     aspectRatio: 3 / 2,
-                    child: _IlustracionTema(
-                      tema: tema,
-                      respaldo: Container(
-                        color: colorPanel,
-                        child: Icon(
-                          tema.icono,
-                          color: colorAcento,
-                          size: 72,
-                        ),
-                      ),
-                    ),
+                    child: _IlustracionTema(tema: tema, radio: 24),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -222,7 +282,7 @@ class PantallaLecturaCultura extends StatelessWidget {
                     parrafo,
                     style: const TextStyle(
                       fontSize: 18,
-                      height: 1.45,
+                      height: 1.55,
                       color: colorTexto,
                     ),
                   ),
@@ -231,9 +291,16 @@ class PantallaLecturaCultura extends StatelessWidget {
                 for (final dato in tema.datosCuriosos) ...[
                   Container(
                     decoration: BoxDecoration(
-                      color: colorPanel,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: colorEstrella, width: 1.5),
+                      color: _fondoDato,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: colorAmbar, width: 1.5),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: colorSombra,
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
                     ),
                     padding: const EdgeInsets.all(16),
                     child: Row(
@@ -241,7 +308,7 @@ class PantallaLecturaCultura extends StatelessWidget {
                       children: [
                         const Icon(
                           Icons.lightbulb_outline,
-                          color: colorEstrella,
+                          color: _textoDato,
                           size: 28,
                         ),
                         const SizedBox(width: 12),
@@ -253,8 +320,8 @@ class PantallaLecturaCultura extends StatelessWidget {
                                 'Dato curioso',
                                 style: TextStyle(
                                   fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: colorEstrella,
+                                  fontWeight: FontWeight.w800,
+                                  color: _textoDato,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -303,7 +370,7 @@ class PantallaLecturaCultura extends StatelessWidget {
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 64,
-                  child: ElevatedButton(
+                  child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -311,9 +378,22 @@ class PantallaLecturaCultura extends StatelessWidget {
                         ),
                       );
                     },
-                    child: Text(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colorAmbarClaro,
+                      foregroundColor: colorTexto,
+                      elevation: 3,
+                      shadowColor: colorSombra,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    icon: const Icon(Icons.quiz_outlined, size: 26),
+                    label: Text(
                       completado ? 'Repetir el quiz' : 'Hacer el quiz',
-                      style: const TextStyle(fontSize: 21),
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
@@ -375,10 +455,7 @@ class _TarjetaFraseState extends State<_TarjetaFrase> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: colorPanel,
-        borderRadius: BorderRadius.circular(14),
-      ),
+      decoration: decoracionTarjeta(radio: 18),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
@@ -409,14 +486,32 @@ class _TarjetaFraseState extends State<_TarjetaFrase> {
             ),
             builder: (context, resultado) {
               final tieneAudio = resultado.data != null;
-              return IconButton(
-                onPressed: tieneAudio && !_reproduciendo ? _reproducir : null,
-                icon: Icon(
-                  _reproduciendo ? Icons.volume_up : Icons.play_circle_fill,
-                  color: tieneAudio ? colorAcento : colorTenue,
-                  size: 40,
+              return Tooltip(
+                message: tieneAudio ? 'Escuchar' : 'Sin audio',
+                child: Material(
+                  color: tieneAudio ? colorBoton : colorTrack,
+                  shape: const CircleBorder(),
+                  elevation: tieneAudio ? 3 : 0,
+                  shadowColor: colorSombra,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: tieneAudio && !_reproduciendo ? _reproducir : null,
+                    customBorder: const CircleBorder(),
+                    child: SizedBox(
+                      width: 52,
+                      height: 52,
+                      child: Icon(
+                        !tieneAudio
+                            ? Icons.volume_off
+                            : (_reproduciendo
+                                  ? Icons.volume_up
+                                  : Icons.play_arrow),
+                        color: tieneAudio ? Colors.white : colorTenue,
+                        size: 28,
+                      ),
+                    ),
+                  ),
                 ),
-                tooltip: tieneAudio ? 'Escuchar' : 'Sin audio',
               );
             },
           ),
@@ -524,32 +619,62 @@ class _PantallaQuizCulturaState extends State<PantallaQuizCultura> {
                         style: const TextStyle(fontSize: 16, color: colorTenue),
                       ),
                     ),
-                    Text(
-                      'Aciertos: $_aciertos',
-                      style: const TextStyle(fontSize: 16, color: colorAcento),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: _fondoCorrecta,
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color: colorAcento.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      child: Text(
+                        'Aciertos: $_aciertos',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: _textoCorrecta,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: total > 0 ? (_indice + 1) / total : 0,
-                  minHeight: 8,
-                  backgroundColor: colorPanel,
-                  valueColor: const AlwaysStoppedAnimation<Color>(colorAcento),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: total > 0 ? (_indice + 1) / total : 0,
+                    minHeight: 8,
+                    backgroundColor: colorTrack,
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      colorAcento,
+                    ),
+                  ),
                 ),
                 Expanded(
                   child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(height: 28),
-                        Text(
-                          _pregunta.pregunta,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 23,
-                            fontWeight: FontWeight.bold,
-                            color: colorTexto,
+                        const SizedBox(height: 24),
+                        Container(
+                          decoration: decoracionTarjeta(radio: 22),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 24,
+                          ),
+                          child: Text(
+                            _pregunta.pregunta,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 23,
+                              fontWeight: FontWeight.w800,
+                              height: 1.3,
+                              color: colorTexto,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -580,8 +705,8 @@ class _PantallaQuizCulturaState extends State<PantallaQuizCultura> {
                               fontSize: 19,
                               fontWeight: FontWeight.bold,
                               color: _elegida == _pregunta.correcta
-                                  ? colorAcento
-                                  : const Color(0xFFFF9E8A),
+                                  ? _textoCorrecta
+                                  : _textoIncorrecta,
                             ),
                           ),
                         ],
@@ -613,6 +738,8 @@ enum _EstadoOpcionCultura { normal, correcta, incorrecta, atenuada }
 
 /// Botón de una opción del quiz de cultura, ancho completo
 /// porque las respuestas son frases, no palabras sueltas.
+/// Crema en reposo; verde suave si es la correcta y rojo
+/// suave si fue la elegida y falló, todo legible en claro.
 class _BotonOpcionCultura extends StatelessWidget {
   final String texto;
   final _EstadoOpcionCultura estado;
@@ -626,43 +753,75 @@ class _BotonOpcionCultura extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fondo, colorTextoOpcion, icono) = switch (estado) {
-      _EstadoOpcionCultura.normal => (colorPanel, colorTexto, null),
+    final (fondo, borde, colorTextoOpcion, icono) = switch (estado) {
+      _EstadoOpcionCultura.normal => (colorPanel, colorBorde, colorTexto, null),
       _EstadoOpcionCultura.correcta => (
-        _colorCorrecta,
-        colorTexto,
-        Icons.check,
+        _fondoCorrecta,
+        colorAcento,
+        _textoCorrecta,
+        Icons.check_circle,
       ),
       _EstadoOpcionCultura.incorrecta => (
-        _colorIncorrecta,
-        colorTexto,
-        Icons.close,
+        _fondoIncorrecta,
+        _bordeIncorrecta,
+        _textoIncorrecta,
+        Icons.cancel,
       ),
-      _EstadoOpcionCultura.atenuada => (colorPanel, colorTenue, null),
+      _EstadoOpcionCultura.atenuada => (
+        colorPanel,
+        colorBorde,
+        colorTenue,
+        null,
+      ),
     };
-    return Material(
-      color: fondo,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: alTocar,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  texto,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 18, color: colorTextoOpcion),
+    return Container(
+      decoration: BoxDecoration(
+        color: fondo,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: borde,
+          width:
+              estado == _EstadoOpcionCultura.normal ||
+                  estado == _EstadoOpcionCultura.atenuada
+              ? 1
+              : 1.8,
+        ),
+        boxShadow: const [
+          BoxShadow(color: colorSombra, blurRadius: 8, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: alTocar,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    texto,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight:
+                          estado == _EstadoOpcionCultura.correcta ||
+                              estado == _EstadoOpcionCultura.incorrecta
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: colorTextoOpcion,
+                    ),
+                  ),
                 ),
-              ),
-              if (icono != null) ...[
-                const SizedBox(width: 8),
-                Icon(icono, color: colorTexto, size: 22),
+                if (icono != null) ...[
+                  const SizedBox(width: 8),
+                  Icon(icono, color: colorTextoOpcion, size: 24),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -704,7 +863,24 @@ class _FinQuiz extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Center(child: ViejitoBailando(alto: 170)),
+            Center(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _fondoDato,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colorAmbarClaro, width: 2),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: colorSombra,
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.all(18),
+                child: const ViejitoBailando(alto: 170),
+              ),
+            ),
             const SizedBox(height: 20),
             const Text(
               '¡Tema completado!',
@@ -728,27 +904,51 @@ class _FinQuiz extends StatelessWidget {
               style: const TextStyle(fontSize: 16, color: colorTenue),
             ),
             const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.toll, color: colorEstrella, size: 24),
-                const SizedBox(width: 6),
-                Text(
-                  '+$puntosGanados puntos · Total: ${Progreso.instancia.puntos}',
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: colorTexto,
-                  ),
+            Center(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _fondoDato,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: colorAmbar),
                 ),
-              ],
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.toll, color: _textoDato, size: 24),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '+$puntosGanados puntos · Total: ${Progreso.instancia.puntos}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: colorTexto,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
             for (final logro in logrosNuevos) ...[
               const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
-                  color: colorBoton,
-                  borderRadius: BorderRadius.circular(14),
+                  color: _fondoDato,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: colorAmbar, width: 1.5),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: colorSombra,
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -757,7 +957,7 @@ class _FinQuiz extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(logro.icono, color: colorEstrella, size: 28),
+                    Icon(logro.icono, color: _textoDato, size: 28),
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(
@@ -790,10 +990,19 @@ class _FinQuiz extends StatelessWidget {
               height: 56,
               child: ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(backgroundColor: colorPanel),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorPanel,
+                  foregroundColor: colorTexto,
+                  elevation: 2,
+                  shadowColor: colorSombra,
+                  side: const BorderSide(color: colorBorde),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
                 child: const Text(
                   'Volver a la lectura',
-                  style: TextStyle(fontSize: 19),
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
                 ),
               ),
             ),

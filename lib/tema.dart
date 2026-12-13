@@ -5,14 +5,97 @@ import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 import 'contenido.dart';
 import 'progreso.dart';
 
-/// Colores de la app (verde oscuro con acento verde claro).
-const colorFondo = Color(0xFF122117);
-const colorPanel = Color(0xFF213A26);
-const colorBoton = Color(0xFF295933);
-const colorAcento = Color(0xFF73D980);
-const colorTexto = Color(0xFFF2EED9);
-const colorTenue = Color(0xFFB3BFAD);
-const colorEstrella = Color(0xFFFFD54F);
+/// Paleta crema cálido (Fase 4.5, aprobada por Manuel en el mockup):
+/// fondo claro tipo papel, tarjetas crema, texto oscuro,
+/// acentos verde y ámbar.
+const colorFondo = Color(0xFFFAF1DC);
+const colorPanel = Color(0xFFFFFAF0);
+const colorBoton = Color(0xFF2E7D32);
+const colorAcento = Color(0xFF2E7D32);
+const colorTexto = Color(0xFF2E2A1E);
+const colorTenue = Color(0xFF7D7057);
+const colorEstrella = Color(0xFFE89B00);
+const colorAmbar = Color(0xFFE89B00);
+const colorAmbarClaro = Color(0xFFFFD54F);
+const colorBorde = Color(0xFFE7D9BA);
+const colorTrack = Color(0xFFE7D9BA);
+const colorSombra = Color(0x33B89B5A);
+
+/// Color propio de cada lección (por índice), como en el mockup.
+const coloresLeccion = <Color>[
+  Color(0xFF43A047), // Saludar
+  Color(0xFFFF7043), // Familia
+  Color(0xFFE89B00), // Cocina
+  Color(0xFF1E88E5), // Números
+  Color(0xFF66BB6A), // Animales
+  Color(0xFFEF5350), // Comida
+  Color(0xFFAB47BC), // Partes del cuerpo
+  Color(0xFF26A69A), // Vestimenta
+  Color(0xFFEC407A), // Fiesta
+  Color(0xFF5C6BC0), // Paisaje
+];
+
+Color colorDeLeccion(int indice) =>
+    coloresLeccion[indice % coloresLeccion.length];
+
+/// Decoración estándar de tarjeta: crema, borde suave, sombra cálida
+/// y esquinas redondeadas grandes.
+BoxDecoration decoracionTarjeta({double radio = 20, Color? color}) {
+  return BoxDecoration(
+    color: color ?? colorPanel,
+    borderRadius: BorderRadius.circular(radio),
+    border: Border.all(color: colorBorde),
+    boxShadow: const [
+      BoxShadow(color: colorSombra, blurRadius: 10, offset: Offset(0, 3)),
+    ],
+  );
+}
+
+/// Anillo de avance con porcentaje al centro, como en el mockup.
+class AnilloAvance extends StatelessWidget {
+  final double fraccion; // 0..1
+  final Color color;
+  final double tamano;
+
+  const AnilloAvance({
+    super.key,
+    required this.fraccion,
+    required this.color,
+    this.tamano = 46,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final f = fraccion.clamp(0.0, 1.0);
+    return SizedBox(
+      width: tamano,
+      height: tamano,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox(
+            width: tamano,
+            height: tamano,
+            child: CircularProgressIndicator(
+              value: f,
+              strokeWidth: 5,
+              backgroundColor: colorTrack,
+              valueColor: AlwaysStoppedAnimation(color),
+            ),
+          ),
+          Text(
+            '${(f * 100).round()}%',
+            style: TextStyle(
+              fontSize: tamano * 0.24,
+              fontWeight: FontWeight.bold,
+              color: colorTexto,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Encabezado de pantalla: botón Atrás (si hay), título y acciones.
 class Encabezado extends StatelessWidget {
@@ -32,12 +115,21 @@ class Encabezado extends StatelessWidget {
     return Row(
       children: [
         if (alVolver != null) ...[
-          SizedBox(
-            width: 72,
-            height: 56,
-            child: ElevatedButton(
-              onPressed: alVolver,
-              child: const Text('Atrás', style: TextStyle(fontSize: 18)),
+          Material(
+            color: colorPanel,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              onTap: alVolver,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: colorBorde),
+                ),
+                child: const Icon(Icons.arrow_back, color: colorAcento),
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -46,8 +138,8 @@ class Encabezado extends StatelessWidget {
           child: Text(
             titulo,
             style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
               color: colorTexto,
             ),
           ),
@@ -58,19 +150,29 @@ class Encabezado extends StatelessWidget {
   }
 }
 
-/// Miniatura cuadrada de una imagen del contenido descargado.
-/// Si la palabra no tiene imagen, muestra un recuadro tenue.
-class Miniatura extends StatefulWidget {
+/// Imagen del contenido descargado con tamaño libre.
+/// Si el archivo no existe, muestra un recuadro crema con ícono.
+class ImagenContenido extends StatefulWidget {
   final String? ruta;
-  final double tamano;
+  final double? ancho;
+  final double? alto;
+  final double radio;
+  final IconData iconoRespaldo;
 
-  const Miniatura({super.key, required this.ruta, this.tamano = 56});
+  const ImagenContenido({
+    super.key,
+    required this.ruta,
+    this.ancho,
+    this.alto,
+    this.radio = 16,
+    this.iconoRespaldo = Icons.eco_outlined,
+  });
 
   @override
-  State<Miniatura> createState() => _MiniaturaState();
+  State<ImagenContenido> createState() => _ImagenContenidoState();
 }
 
-class _MiniaturaState extends State<Miniatura> {
+class _ImagenContenidoState extends State<ImagenContenido> {
   File? _archivo;
 
   @override
@@ -80,7 +182,7 @@ class _MiniaturaState extends State<Miniatura> {
   }
 
   @override
-  void didUpdateWidget(Miniatura anterior) {
+  void didUpdateWidget(ImagenContenido anterior) {
     super.didUpdateWidget(anterior);
     if (anterior.ruta != widget.ruta) _cargar();
   }
@@ -95,28 +197,37 @@ class _MiniaturaState extends State<Miniatura> {
     final archivo = _archivo;
     if (archivo == null) {
       return Container(
-        width: widget.tamano,
-        height: widget.tamano,
+        width: widget.ancho,
+        height: widget.alto,
         decoration: BoxDecoration(
-          color: colorFondo,
-          borderRadius: BorderRadius.circular(10),
+          color: colorTrack.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(widget.radio),
         ),
-        child: Icon(
-          Icons.eco_outlined,
-          color: colorTenue,
-          size: widget.tamano * 0.45,
-        ),
+        child: Icon(widget.iconoRespaldo, color: colorTenue, size: 40),
       );
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(widget.radio),
       child: Image.file(
         archivo,
-        width: widget.tamano,
-        height: widget.tamano,
+        width: widget.ancho,
+        height: widget.alto,
         fit: BoxFit.cover,
       ),
     );
+  }
+}
+
+/// Miniatura cuadrada de una imagen del contenido descargado.
+class Miniatura extends StatelessWidget {
+  final String? ruta;
+  final double tamano;
+
+  const Miniatura({super.key, required this.ruta, this.tamano = 56});
+
+  @override
+  Widget build(BuildContext context) {
+    return ImagenContenido(ruta: ruta, ancho: tamano, alto: tamano, radio: 14);
   }
 }
 
@@ -147,51 +258,54 @@ class FilaPalabra extends StatelessWidget {
           if (palabra.espanol.isNotEmpty) palabra.espanol,
           ?subtitulo,
         ];
-        return Material(
-          color: colorPanel,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            onTap: alTocar,
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Miniatura(ruta: palabra.imagen),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          palabra.purepecha,
-                          style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                            color: colorTexto,
-                          ),
-                        ),
-                        if (partes.isNotEmpty) ...[
-                          const SizedBox(height: 2),
+        return Container(
+          decoration: decoracionTarjeta(radio: 18),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              onTap: alTocar,
+              borderRadius: BorderRadius.circular(18),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Miniatura(ruta: palabra.imagen),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            partes.join(' · '),
+                            palabra.purepecha,
                             style: const TextStyle(
-                              fontSize: 15,
-                              color: colorTenue,
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                              color: colorTexto,
                             ),
                           ),
+                          if (partes.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              partes.join(' · '),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: colorTenue,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  if (favorita)
-                    const Icon(Icons.star, color: colorEstrella, size: 24),
-                  if (vista) ...[
-                    const SizedBox(width: 6),
-                    const Icon(Icons.check_circle,
-                        color: colorAcento, size: 24),
+                    if (favorita)
+                      const Icon(Icons.star, color: colorEstrella, size: 24),
+                    if (vista) ...[
+                      const SizedBox(width: 6),
+                      const Icon(Icons.check_circle,
+                          color: colorAcento, size: 24),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

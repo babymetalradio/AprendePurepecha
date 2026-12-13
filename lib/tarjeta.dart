@@ -8,9 +8,9 @@ import 'progreso.dart';
 import 'tema.dart';
 
 /// Tarjetas de una lección: se pasa deslizando o con los botones
-/// anterior/siguiente. Cada tarjeta trae imagen, palabra en
-/// purépecha, traducción y botón para escuchar el audio.
-/// Abrir una tarjeta cuenta la palabra como vista.
+/// anterior/siguiente. Cada tarjeta trae imagen grande, palabra en
+/// purépecha, traducción y botones flotantes para escuchar el audio
+/// y marcar favorita. Abrir una tarjeta cuenta la palabra como vista.
 class PantallaTarjetas extends StatefulWidget {
   final Leccion leccion;
   final int indiceInicial;
@@ -64,8 +64,8 @@ class _PantallaTarjetasState extends State<PantallaTarjetas> {
     Progreso.instancia.marcarVista(_palabra.clave);
   }
 
-  Future<void> _reproducir() async {
-    final archivo = await Contenido.archivoContenido(_palabra.audio);
+  Future<void> _reproducir(Palabra palabra) async {
+    final archivo = await Contenido.archivoContenido(palabra.audio);
     if (archivo == null || !mounted) return;
     setState(() => _reproduciendo = true);
     await _audio.play(DeviceFileSource(archivo.path));
@@ -85,102 +85,67 @@ class _PantallaTarjetasState extends State<PantallaTarjetas> {
     return ListenableBuilder(
       listenable: Progreso.instancia,
       builder: (context, _) {
-        final favorita = Progreso.instancia.esFavorita(_palabra.clave);
         return Scaffold(
           body: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Encabezado(
                     titulo: 'Lección ${leccion.id} · ${leccion.nombre}',
                     alVolver: () => Navigator.of(context).pop(),
-                    acciones: [
-                      IconButton(
-                        onPressed: () =>
-                            Progreso.instancia.alternarFavorita(_palabra.clave),
-                        icon: Icon(
-                          favorita ? Icons.star : Icons.star_border,
-                          color: colorEstrella,
-                          size: 32,
-                        ),
-                      ),
-                    ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   Expanded(
                     child: PageView.builder(
                       controller: _paginas,
                       onPageChanged: _alCambiarPagina,
                       itemCount: _total,
                       itemBuilder: (context, i) =>
-                          _pagina(leccion.palabras[i]),
+                          _paginaAnimada(leccion.palabras[i], i),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 64,
-                    child: ElevatedButton(
-                      onPressed: _palabra.tieneAudio && !_reproduciendo
-                          ? _reproducir
-                          : null,
-                      child: Text(
-                        _palabra.tieneAudio
-                            ? (_reproduciendo ? 'Reproduciendo…' : 'Escuchar')
-                            : 'Sin audio',
-                        style: const TextStyle(fontSize: 24),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
+                  _barraPaginacion(),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
-                        child: SizedBox(
-                          height: 56,
-                          child: ElevatedButton(
-                            onPressed: _indice > 0
-                                ? () => _paginas.previousPage(
-                                      duration:
-                                          const Duration(milliseconds: 300),
-                                      curve: Curves.easeOut,
-                                    )
-                                : null,
-                            child: const Text(
-                              '← Anterior',
-                              style: TextStyle(fontSize: 19),
-                            ),
-                          ),
+                        child: _botonNavegacion(
+                          texto: 'Anterior',
+                          icono: Icons.arrow_back,
+                          alTocar: _indice > 0
+                              ? () => _paginas.previousPage(
+                                  duration: const Duration(milliseconds: 320),
+                                  curve: Curves.easeOutCubic,
+                                )
+                              : null,
                         ),
                       ),
                       SizedBox(
-                        width: 96,
+                        width: 92,
                         child: Text(
                           '${_indice + 1} de $_total',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 17,
+                            fontWeight: FontWeight.w700,
                             color: colorTenue,
                           ),
                         ),
                       ),
                       Expanded(
-                        child: SizedBox(
-                          height: 56,
-                          child: ElevatedButton(
-                            onPressed: _indice < _total - 1
-                                ? () => _paginas.nextPage(
-                                      duration:
-                                          const Duration(milliseconds: 300),
-                                      curve: Curves.easeOut,
-                                    )
-                                : null,
-                            child: const Text(
-                              'Siguiente →',
-                              style: TextStyle(fontSize: 19),
-                            ),
-                          ),
+                        child: _botonNavegacion(
+                          texto: 'Siguiente',
+                          icono: Icons.arrow_forward,
+                          iconoAlFinal: true,
+                          alTocar: _indice < _total - 1
+                              ? () => _paginas.nextPage(
+                                  duration: const Duration(milliseconds: 320),
+                                  curve: Curves.easeOutCubic,
+                                )
+                              : null,
                         ),
                       ),
                     ],
@@ -194,48 +159,239 @@ class _PantallaTarjetasState extends State<PantallaTarjetas> {
     );
   }
 
+  /// Barra de paginación: pista crema con el avance en verde.
+  Widget _barraPaginacion() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(99),
+      child: LinearProgressIndicator(
+        value: _total > 0 ? (_indice + 1) / _total : 0,
+        minHeight: 8,
+        backgroundColor: colorTrack,
+        valueColor: const AlwaysStoppedAnimation<Color>(colorAcento),
+      ),
+    );
+  }
+
+  /// Botón anterior/siguiente: crema con borde y texto oscuro.
+  Widget _botonNavegacion({
+    required String texto,
+    required IconData icono,
+    required VoidCallback? alTocar,
+    bool iconoAlFinal = false,
+  }) {
+    final habilitado = alTocar != null;
+    final contenido = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (!iconoAlFinal) ...[Icon(icono, size: 20), const SizedBox(width: 6)],
+        Flexible(
+          child: Text(
+            texto,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+        ),
+        if (iconoAlFinal) ...[const SizedBox(width: 6), Icon(icono, size: 20)],
+      ],
+    );
+    return SizedBox(
+      height: 56,
+      child: ElevatedButton(
+        onPressed: alTocar,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: colorPanel,
+          foregroundColor: colorTexto,
+          disabledBackgroundColor: colorTrack.withValues(alpha: 0.45),
+          disabledForegroundColor: colorTenue,
+          elevation: habilitado ? 2 : 0,
+          shadowColor: colorSombra,
+          side: const BorderSide(color: colorBorde),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+        ),
+        child: contenido,
+      ),
+    );
+  }
+
+  /// Página con escala sutil según la distancia a la página actual,
+  /// para que al deslizar la tarjeta se sienta suave.
+  Widget _paginaAnimada(Palabra palabra, int i) {
+    return AnimatedBuilder(
+      animation: _paginas,
+      builder: (context, hijo) {
+        var distancia = 0.0;
+        if (_paginas.hasClients && _paginas.position.hasContentDimensions) {
+          distancia = ((_paginas.page ?? _indice.toDouble()) - i).abs().clamp(
+            0.0,
+            1.0,
+          );
+        }
+        final escala = 1 - distancia * 0.045;
+        return Transform.scale(scale: escala, child: hijo);
+      },
+      child: _pagina(palabra),
+    );
+  }
+
   Widget _pagina(Palabra palabra) {
     final glosa = palabra.espanol.isEmpty ? '—' : palabra.espanol;
-    return Column(
-      children: [
-        SizedBox(
-          height: 280,
-          child: FutureBuilder<File?>(
-            future: _imagenDe(palabra),
-            builder: (context, snap) {
-              final archivo = snap.data;
-              if (archivo == null) {
-                return const Center(
-                  child: Text(
-                    'Sin imagen',
+    final favorita = Progreso.instancia.esFavorita(palabra.clave);
+    final esActual = palabra.clave == _palabra.clave;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+      child: Container(
+        decoration: decoracionTarjeta(radio: 28),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: _imagen(palabra)),
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: Row(
+                      children: [
+                        _botonFlotante(
+                          icono: favorita ? Icons.star : Icons.star_border,
+                          colorIcono: colorEstrella,
+                          tooltip: favorita
+                              ? 'Quitar de favoritas'
+                              : 'Marcar favorita',
+                          alTocar: () => Progreso.instancia.alternarFavorita(
+                            palabra.clave,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        _botonFlotante(
+                          icono: !palabra.tieneAudio
+                              ? Icons.volume_off
+                              : (_reproduciendo && esActual
+                                    ? Icons.volume_up
+                                    : Icons.play_arrow),
+                          colorIcono: palabra.tieneAudio
+                              ? colorAcento
+                              : colorTenue,
+                          tooltip: palabra.tieneAudio
+                              ? 'Escuchar'
+                              : 'Sin audio',
+                          alTocar: palabra.tieneAudio && !_reproduciendo
+                              ? () => _reproducir(palabra)
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: Column(
+                key: ValueKey(palabra.clave),
+                children: [
+                  Text(
+                    palabra.purepecha,
                     textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 42,
+                      fontWeight: FontWeight.w800,
+                      color: colorTexto,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    glosa,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w600,
+                      color: colorTenue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Imagen grande de la palabra, esquinas redondeadas (radio 24).
+  /// Si no hay archivo, recuadro crema con ícono.
+  Widget _imagen(Palabra palabra) {
+    return FutureBuilder<File?>(
+      future: _imagenDe(palabra),
+      builder: (context, snap) {
+        final archivo = snap.data;
+        if (archivo == null) {
+          return Container(
+            decoration: BoxDecoration(
+              color: colorTrack.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: colorBorde),
+            ),
+            child: const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.eco_outlined, color: colorTenue, size: 56),
+                  SizedBox(height: 10),
+                  Text(
+                    'Sin imagen',
                     style: TextStyle(fontSize: 18, color: colorTenue),
                   ),
-                );
-              }
-              return Center(
-                child: Image.file(archivo, fit: BoxFit.contain),
-              );
-            },
+                ],
+              ),
+            ),
+          );
+        }
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Image.file(
+            archivo,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+          ),
+        );
+      },
+    );
+  }
+
+  /// Botón circular crema con sombra, flotando sobre la imagen.
+  Widget _botonFlotante({
+    required IconData icono,
+    required Color colorIcono,
+    required String tooltip,
+    required VoidCallback? alTocar,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: colorPanel,
+        shape: const CircleBorder(side: BorderSide(color: colorBorde)),
+        elevation: 4,
+        shadowColor: colorSombra,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: alTocar,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 56,
+            height: 56,
+            child: Icon(icono, color: colorIcono, size: 30),
           ),
         ),
-        const SizedBox(height: 16),
-        Text(
-          palabra.purepecha,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 40,
-            fontWeight: FontWeight.bold,
-            color: colorTexto,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          glosa,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 24, color: colorAcento),
-        ),
-      ],
+      ),
     );
   }
 }

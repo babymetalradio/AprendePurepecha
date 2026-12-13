@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart'; // ignore: deprecated_member_use
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 import 'package:flutter/services.dart';
 
 import 'contenido.dart';
 import 'pantallas.dart';
+import 'tema.dart';
 import 'progreso.dart';
 
 void main() {
@@ -20,45 +22,58 @@ class AprendePurepechaApp extends StatelessWidget {
       title: 'Aprende Purépecha',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF122117),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF73D980),
-          surface: Color(0xFF213A26),
-          onSurface: Color(0xFFF2EED9),
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: colorFondo,
+        colorScheme: const ColorScheme.light(
+          primary: colorAcento,
+          secondary: colorAmbar,
+          surface: colorPanel,
+          onSurface: colorTexto,
         ),
         textTheme: const TextTheme(
-          bodyMedium: TextStyle(color: Color(0xFFF2EED9)),
+          bodyMedium: TextStyle(color: colorTexto),
+          bodyLarge: TextStyle(color: colorTexto),
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF295933),
-            foregroundColor: const Color(0xFFF2EED9),
-            disabledBackgroundColor: const Color(0xFF1F291F),
-            disabledForegroundColor: const Color(0xFFB3BFAD),
+            backgroundColor: colorBoton,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: colorTrack,
+            disabledForegroundColor: colorTenue,
+            elevation: 0,
             shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
+              borderRadius: BorderRadius.all(Radius.circular(16)),
             ),
           ),
         ),
         navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: const Color(0xFF213A26),
-          indicatorColor: const Color(0xFF295933),
+          backgroundColor: colorPanel,
+          indicatorColor: colorAmbarClaro,
+          surfaceTintColor: Colors.transparent,
           labelTextStyle: WidgetStateProperty.resolveWith(
             (estados) => TextStyle(
-              fontSize: 14,
+              fontSize: 13,
+              fontWeight: estados.contains(WidgetState.selected)
+                  ? FontWeight.bold
+                  : FontWeight.normal,
               color: estados.contains(WidgetState.selected)
-                  ? const Color(0xFF73D980)
-                  : const Color(0xFFB3BFAD),
+                  ? const Color(0xFF2A1E00)
+                  : const Color(0xFF9A8A68),
             ),
           ),
           iconTheme: WidgetStateProperty.resolveWith(
             (estados) => IconThemeData(
               color: estados.contains(WidgetState.selected)
-                  ? const Color(0xFF73D980)
-                  : const Color(0xFFB3BFAD),
+                  ? const Color(0xFF2A1E00)
+                  : const Color(0xFF9A8A68),
             ),
           ),
+        ),
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: {
+            TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          },
         ),
       ),
       home: const PantallaRaiz(),

@@ -2,8 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
-const _acentoBarra = Color(0xFF73D980);
-const _panelBarra = Color(0xFF213A26);
+/// Barra sobre el fondo crema (Fase 4.5): track claro tipo papel
+/// y avance verde, en vez del verde oscuro del tema anterior.
+const _acentoBarra = Color(0xFF2E7D32);
+const _acentoBarraClaro = Color(0xFF43A047);
+const _panelBarra = Color(0xFFE7D9BA);
+const _bordeBarra = Color(0xFFDCC794);
 
 /// Barra de descarga con el viejito de la Danza de los Viejitos
 /// (Pátzcuaro, Michoacán) bailando zapateado sobre la barra.
@@ -80,18 +84,21 @@ class _BarraDescargaViejitoState extends State<BarraDescargaViejito>
             right: 0,
             bottom: 0,
             child: Container(
-              height: 10,
+              height: 12,
               decoration: BoxDecoration(
                 color: _panelBarra,
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: _bordeBarra),
               ),
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: fraccion.clamp(0.0, 1.0),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: _acentoBarra,
-                    borderRadius: BorderRadius.circular(5),
+                    gradient: const LinearGradient(
+                      colors: [_acentoBarra, _acentoBarraClaro],
+                    ),
+                    borderRadius: BorderRadius.circular(99),
                   ),
                 ),
               ),
@@ -162,7 +169,7 @@ class _PintorViejito extends CustomPainter {
   static const _paja = Color(0xFFE9C979);
   static const _pajaOscura = Color(0xFFC9A44E);
   static const _blanco = Color(0xFFFAF7EE);
-  static const _contorno = Color(0xFFD8D2C0);
+  static const _contorno = Color(0xFFC9B995);
   static const _rojo = Color(0xFFD64541);
   static const _verde = Color(0xFF3E9B4F);
   static const _azul = Color(0xFF4A7FD6);
@@ -201,7 +208,7 @@ class _PintorViejito extends CustomPainter {
         width: sombraAncho,
         height: 7,
       ),
-      _relleno(Colors.black.withValues(alpha: 0.28)),
+      _relleno(const Color(0xFF8A6D3B).withValues(alpha: 0.25)),
     );
 
     canvas.save();
