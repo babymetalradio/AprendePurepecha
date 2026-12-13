@@ -15,6 +15,11 @@ class Contenido {
   static const String urlZip =
       'https://github.com/babymetalradio/AprendePurepecha/releases/download/v1.0/contenido.zip';
 
+  /// Archivo chiquito junto al ZIP en el mismo release, con la
+  /// versión del contenido publicado: {"version": "1.4.0"}.
+  static const String urlVersion =
+      'https://github.com/babymetalradio/AprendePurepecha/releases/download/v1.0/contenido-version.json';
+
   static Future<Directory> _dirContenido() async {
     final docs = await getApplicationDocumentsDirectory();
     return Directory('${docs.path}/contenido');
@@ -46,8 +51,58 @@ class Contenido {
     }
   }
 
+  /// Versión del contenido ya instalado (campo "version" del
+  /// contenido.json local), o null si no hay contenido.
+  static Future<String?> versionInstalada() async {
+    final datos = await cargar();
+    final version = datos['version'];
+    return version is String && version.isNotEmpty ? version : null;
+  }
+
+  /// Compara versiones tipo "1.4.0". Devuelve true si [nueva] es
+  /// mayor que [actual]. Una versión desconocida cuenta como 0.
+  static bool esMasNueva(String nueva, String? actual) {
+    List<int> partes(String? v) => (v ?? '')
+        .split('.')
+        .map((p) => int.tryParse(p.trim()) ?? 0)
+        .toList();
+    final a = partes(nueva);
+    final b = partes(actual);
+    for (var i = 0; i < a.length || i < b.length; i++) {
+      final x = i < a.length ? a[i] : 0;
+      final y = i < b.length ? b[i] : 0;
+      if (x != y) return x > y;
+    }
+    return false;
+  }
+
+  /// Revisa en GitHub si hay contenido más nuevo que el instalado.
+  /// Devuelve la versión nueva si la hay, o null si ya tienes la
+  /// última (o si el archivo de versión aún no está publicado).
+  /// Lanza excepción si no hay red.
+  static Future<String?> revisarActualizacion() async {
+    final respuesta = await http
+        .get(Uri.parse(urlVersion))
+        .timeout(const Duration(seconds: 20));
+    if (respuesta.statusCode == 404) return null;
+    if (respuesta.statusCode != 200) {
+      throw Exception(
+          'No se pudo revisar (HTTP ${respuesta.statusCode}). Inténtalo de nuevo.');
+    }
+    final datos = jsonDecode(respuesta.body);
+    if (datos is! Map<String, dynamic>) return null;
+    final remota = datos['version'];
+    if (remota is! String || remota.isEmpty) return null;
+    final instalada = await versionInstalada();
+    return esMasNueva(remota, instalada) ? remota : null;
+  }
+
   /// Descarga el ZIP (siguiendo las redirecciones de GitHub, como el
-  /// 302 a release-assets), lo extrae a contenido/ y borra el ZIP.
+  /// 302 a release-assets), lo extrae y reemplaza el contenido
+  /// anterior. La extracción va primero a una carpeta temporal y el
+  /// reemplazo solo pasa si el paquete llegó completo, así una
+  /// descarga fallida no rompe el contenido que ya tenías.
+  /// El progreso (progreso.json, fuera de contenido/) no se toca.
   /// [alProgreso] recibe (bajados, total) en bytes; total es -1
   /// cuando el servidor no reporta el tamaño.
   static Future<void> descargar({
@@ -56,6 +111,7 @@ class Contenido {
     final docs = await getApplicationDocumentsDirectory();
     final zipFile = File('${docs.path}/contenido.zip');
     final dir = await _dirContenido();
+    final dirNuevo = Directory('${docs.path}/contenido-nuevo');
 
     final cliente = http.Client();
     try {
@@ -77,20 +133,30 @@ class Contenido {
       cliente.close();
     }
 
-    // Extraer el ZIP.
+    // Extraer el ZIP a la carpeta temporal.
+    if (await dirNuevo.exists()) {
+      await dirNuevo.delete(recursive: true);
+    }
     final bytes = await zipFile.readAsBytes();
     final archivo = ZipDecoder().decodeBytes(bytes);
     for (final entrada in archivo.files) {
       if (!entrada.isFile) continue;
-      final destino = File('${dir.path}/${entrada.name}');
+      final destino = File('${dirNuevo.path}/${entrada.name}');
       await destino.parent.create(recursive: true);
       await destino.writeAsBytes(entrada.content);
     }
     await zipFile.delete();
 
-    if (!await existe()) {
+    if (!await File('${dirNuevo.path}/contenido.json').exists()) {
+      await dirNuevo.delete(recursive: true);
       throw Exception('El paquete llegó incompleto. Inténtalo de nuevo.');
     }
+
+    // Reemplazar el contenido anterior por el nuevo.
+    if (await dir.exists()) {
+      await dir.delete(recursive: true);
+    }
+    await dirNuevo.rename(dir.path);
   }
 
   /// Archivo local de un audio o imagen del contenido, o null si la

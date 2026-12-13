@@ -135,7 +135,14 @@ class _PantallaDescargaState extends State<PantallaDescarga> {
 class PantallaPrincipal extends StatefulWidget {
   final Map<String, dynamic> datos;
 
-  const PantallaPrincipal({super.key, required this.datos});
+  /// Se llama cuando el contenido se actualizó, para recargarlo.
+  final Future<void> Function()? alActualizarContenido;
+
+  const PantallaPrincipal({
+    super.key,
+    required this.datos,
+    this.alActualizarContenido,
+  });
 
   @override
   State<PantallaPrincipal> createState() => _PantallaPrincipalState();
@@ -156,7 +163,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           PantallaFavoritos(datos: widget.datos),
           PantallaPracticar(datos: widget.datos),
           const PantallaCultura(),
-          PantallaProgreso(datos: widget.datos),
+          PantallaProgreso(
+            datos: widget.datos,
+            alActualizarContenido: widget.alActualizarContenido,
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -649,8 +659,13 @@ class PantallaFavoritos extends StatelessWidget {
 /// Tu progreso: totales y avance por lección.
 class PantallaProgreso extends StatelessWidget {
   final Map<String, dynamic> datos;
+  final Future<void> Function()? alActualizarContenido;
 
-  const PantallaProgreso({super.key, required this.datos});
+  const PantallaProgreso({
+    super.key,
+    required this.datos,
+    this.alActualizarContenido,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -760,6 +775,11 @@ class PantallaProgreso extends StatelessWidget {
                   _FilaProgreso(leccion: leccion),
                   const SizedBox(height: 12),
                 ],
+                const SizedBox(height: 12),
+                _TarjetaContenido(
+                  versionInstalada: datos['version']?.toString(),
+                  alActualizarContenido: alActualizarContenido,
+                ),
               ],
             ),
           ),
@@ -1035,6 +1055,169 @@ class _PantallaBuscadorState extends State<PantallaBuscador> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta para revisar y bajar contenido nuevo sin reinstalar la
+/// app. Tu progreso no se toca al actualizar.
+class _TarjetaContenido extends StatefulWidget {
+  final String? versionInstalada;
+  final Future<void> Function()? alActualizarContenido;
+
+  const _TarjetaContenido({
+    required this.versionInstalada,
+    this.alActualizarContenido,
+  });
+
+  @override
+  State<_TarjetaContenido> createState() => _TarjetaContenidoState();
+}
+
+class _TarjetaContenidoState extends State<_TarjetaContenido> {
+  String? _versionNueva;
+  bool _buscando = false;
+  bool _actualizando = false;
+  double? _progreso;
+  String _mensaje = '';
+
+  String get _versionTexto => widget.versionInstalada ?? 'desconocida';
+
+  Future<void> _buscar() async {
+    setState(() {
+      _buscando = true;
+      _mensaje = 'Revisando…';
+    });
+    try {
+      final nueva = await Contenido.revisarActualizacion();
+      if (!mounted) return;
+      setState(() {
+        _buscando = false;
+        _versionNueva = nueva;
+        _mensaje = nueva == null
+            ? 'Ya tienes la última versión. 👍'
+            : 'Hay contenido nuevo: versión $nueva.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _buscando = false;
+        _mensaje = _mensajeError(e);
+      });
+    }
+  }
+
+  Future<void> _actualizar() async {
+    setState(() {
+      _actualizando = true;
+      _progreso = 0;
+      _mensaje = 'Conectando…';
+    });
+    try {
+      await Contenido.descargar(
+        alProgreso: (bajados, total) {
+          if (!mounted) return;
+          setState(() {
+            if (total > 0) {
+              _progreso = bajados / total;
+              _mensaje =
+                  'Descargando… ${(bajados / 1048576).toStringAsFixed(1)} MB de ${(total / 1048576).toStringAsFixed(1)} MB';
+            } else {
+              _progreso = null;
+              _mensaje =
+                  'Descargando… ${(bajados / 1048576).toStringAsFixed(1)} MB';
+            }
+          });
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _actualizando = false;
+        _versionNueva = null;
+        _mensaje = '¡Listo! Contenido actualizado. 🎉';
+      });
+      await widget.alActualizarContenido?.call();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _actualizando = false;
+        _progreso = null;
+        _mensaje = _mensajeError(e);
+      });
+    }
+  }
+
+  String _mensajeError(Object e) {
+    final texto = e.toString();
+    if (texto.contains('SocketException') ||
+        texto.contains('Failed host lookup') ||
+        texto.contains('Network is unreachable') ||
+        texto.contains('Connection failed') ||
+        texto.contains('TimeoutException')) {
+      return 'No hay internet. Revisa tu conexión e inténtalo de nuevo.';
+    }
+    if (texto.startsWith('Exception: ')) {
+      return texto.substring('Exception: '.length);
+    }
+    return 'Algo falló. Revisa tu internet e inténtalo de nuevo.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colorPanel,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Contenido',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: colorTexto,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Versión instalada: $_versionTexto',
+            style: const TextStyle(fontSize: 15, color: colorTenue),
+          ),
+          if (_actualizando) ...[
+            const SizedBox(height: 8),
+            BarraDescargaViejito(progreso: _progreso),
+          ],
+          if (_mensaje.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              _mensaje,
+              style: const TextStyle(fontSize: 15, color: colorTenue),
+            ),
+          ],
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 52,
+            child: ElevatedButton(
+              onPressed: (_buscando || _actualizando)
+                  ? null
+                  : (_versionNueva != null ? _actualizar : _buscar),
+              child: Text(
+                _buscando
+                    ? 'Revisando…'
+                    : _actualizando
+                        ? 'Actualizando…'
+                        : _versionNueva != null
+                            ? 'Actualizar a $_versionNueva'
+                            : 'Buscar actualización',
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -103,6 +103,14 @@ class _PantallaRaizState extends State<PantallaRaiz> {
         },
       );
     }
-    return PantallaPrincipal(datos: _datos!);
+    return PantallaPrincipal(
+      datos: _datos!,
+      alActualizarContenido: () async {
+        final datos = await Contenido.cargar();
+        if (mounted && datos.containsKey('lecciones')) {
+          setState(() => _datos = datos);
+        }
+      },
+    );
   }
 }

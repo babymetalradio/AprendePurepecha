@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Llave de firma: NUNCA al repo (es público)
+key.properties
+*.jks
+*.keystore
+*.p12
