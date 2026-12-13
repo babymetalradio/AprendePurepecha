@@ -1,3 +1,4 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 import 'contenido.dart';
@@ -273,6 +274,32 @@ class PantallaLecturaCultura extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                 ],
+                if (tema.frases.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Frases en purépecha',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: colorTexto,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Frases clave del tema. Toca el botón para escucharlas.',
+                    style: TextStyle(fontSize: 15, color: colorTenue),
+                  ),
+                  const SizedBox(height: 14),
+                  for (var i = 0; i < tema.frases.length; i++) ...[
+                    _TarjetaFrase(
+                      tema: tema,
+                      frase: tema.frases[i],
+                      numero: i + 1,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  const SizedBox(height: 6),
+                ],
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 64,
@@ -299,7 +326,108 @@ class PantallaLecturaCultura extends StatelessWidget {
   }
 }
 
-/// Quiz de un tema: 5 preguntas, una por una, con
+/// Tarjeta de una frase clave en purépecha, con botón de audio
+/// desde el contenido descargable (`audio/cultura/clave-N.mp3`).
+/// Si el audio no está (contenido viejo), el botón se desactiva.
+class _TarjetaFrase extends StatefulWidget {
+  final TemaCultura tema;
+  final FraseCultura frase;
+  final int numero;
+
+  const _TarjetaFrase({
+    required this.tema,
+    required this.frase,
+    required this.numero,
+  });
+
+  @override
+  State<_TarjetaFrase> createState() => _TarjetaFraseState();
+}
+
+class _TarjetaFraseState extends State<_TarjetaFrase> {
+  final AudioPlayer _audio = AudioPlayer();
+  bool _reproduciendo = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _audio.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _reproduciendo = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _audio.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reproducir() async {
+    final archivo = await Contenido.archivoContenido(
+      'audio/cultura/${widget.tema.clave}-${widget.numero}.mp3',
+    );
+    if (archivo == null) return;
+    setState(() => _reproduciendo = true);
+    await _audio.stop();
+    await _audio.play(DeviceFileSource(archivo.path));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colorPanel,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.frase.purepecha,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: colorTexto,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.frase.espanol,
+                  style: const TextStyle(fontSize: 16, color: colorTenue),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          FutureBuilder(
+            future: Contenido.archivoContenido(
+              'audio/cultura/${widget.tema.clave}-${widget.numero}.mp3',
+            ),
+            builder: (context, resultado) {
+              final tieneAudio = resultado.data != null;
+              return IconButton(
+                onPressed: tieneAudio && !_reproduciendo ? _reproducir : null,
+                icon: Icon(
+                  _reproduciendo ? Icons.volume_up : Icons.play_circle_fill,
+                  color: tieneAudio ? colorAcento : colorTenue,
+                  size: 40,
+                ),
+                tooltip: tieneAudio ? 'Escuchar' : 'Sin audio',
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quiz de un tema: 5 preguntas de la lectura y 3 de las frases
+/// en purépecha, una por una, con
 /// retroalimentación inmediata y puntos al final.
 class PantallaQuizCultura extends StatefulWidget {
   final TemaCultura tema;
@@ -318,7 +446,12 @@ class _PantallaQuizCulturaState extends State<PantallaQuizCultura> {
   int _puntosGanados = 0;
   List<Logro> _logrosNuevos = [];
 
-  PreguntaCultura get _pregunta => widget.tema.preguntas[_indice];
+  List<PreguntaCultura> get _preguntas => [
+    ...widget.tema.preguntas,
+    ...widget.tema.preguntasPurepecha,
+  ];
+
+  PreguntaCultura get _pregunta => _preguntas[_indice];
 
   void _responder(int opcion) {
     if (_elegida != null) return;
@@ -329,7 +462,7 @@ class _PantallaQuizCulturaState extends State<PantallaQuizCultura> {
   }
 
   Future<void> _siguiente() async {
-    if (_indice >= widget.tema.preguntas.length - 1) {
+    if (_indice >= _preguntas.length - 1) {
       // +10 puntos por acierto, como en los ejercicios.
       _puntosGanados = _aciertos * 10;
       _logrosNuevos = await Progreso.instancia.terminarTemaCultura(
@@ -358,7 +491,7 @@ class _PantallaQuizCulturaState extends State<PantallaQuizCultura> {
 
   @override
   Widget build(BuildContext context) {
-    final total = widget.tema.preguntas.length;
+    final total = _preguntas.length;
     return Scaffold(
       body: SafeArea(
         child: Padding(

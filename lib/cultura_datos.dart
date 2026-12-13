@@ -23,6 +23,16 @@ class PreguntaCultura {
   });
 }
 
+/// Una frase clave en purépecha de un tema de cultura, con su
+/// traducción. El audio va en el contenido descargable:
+/// `audio/cultura/<clave>-<número>.mp3` (desde 1).
+class FraseCultura {
+  final String purepecha;
+  final String espanol;
+
+  const FraseCultura({required this.purepecha, required this.espanol});
+}
+
 /// Un tema de cultura: lectura, datos curiosos y quiz.
 class TemaCultura {
   /// Clave estable para guardar el avance en progreso.json.
@@ -34,6 +44,12 @@ class TemaCultura {
   final List<String> datosCuriosos;
   final List<PreguntaCultura> preguntas;
 
+  /// Frases clave en purépecha del tema.
+  final List<FraseCultura> frases;
+
+  /// Preguntas del quiz basadas en las frases en purépecha.
+  final List<PreguntaCultura> preguntasPurepecha;
+
   const TemaCultura({
     required this.clave,
     required this.titulo,
@@ -42,6 +58,8 @@ class TemaCultura {
     required this.parrafos,
     required this.datosCuriosos,
     required this.preguntas,
+    this.frases = const [],
+    this.preguntasPurepecha = const [],
   });
 }
 
@@ -111,6 +129,30 @@ const temasCultura = <TemaCultura>[
         correcta: 1,
       ),
     ],
+    frases: [
+      FraseCultura(purepecha: 'Ji japundani exesïnka', espanol: 'Yo veo el lago'),
+      FraseCultura(purepecha: 'Tzintzuntzan k\'éri ireta', espanol: 'Tzintzuntzan es un pueblo grande'),
+      FraseCultura(purepecha: 'Ji iretarhu xanharasïnka', espanol: 'Yo camino en el pueblo'),
+      FraseCultura(purepecha: 'Jwáta k\'éri', espanol: 'El cerro es grande'),
+      FraseCultura(purepecha: 'Jucha p\'urhépecha uantakua uandasïnkakxï', espanol: 'Nosotros hablamos purépecha'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji japundani exesïnka»?',
+        opciones: ['Tzintzuntzan es un pueblo grande', 'Yo veo el lago', 'El cerro es grande', 'Yo camino en el pueblo'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Nosotros hablamos purépecha» en purépecha?',
+        opciones: ['Jwáta k\'éri', 'Ji iretarhu xanharasïnka', 'Jucha p\'urhépecha uantakua uandasïnkakxï', 'Tzintzuntzan k\'éri ireta'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «japunda» en purépecha?',
+        opciones: ['cerro', 'pueblo', 'lago', 'noche'],
+        correcta: 2,
+      ),
+    ],
   ),
   TemaCultura(
     clave: 'pasta-de-cana',
@@ -177,6 +219,30 @@ const temasCultura = <TemaCultura>[
           "Siete kilos",
           "Cien kilos",
         ],
+        correcta: 2,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Ji jak\'i jimpo úsïnka', espanol: 'Yo hago cosas con la mano'),
+      FraseCultura(purepecha: 'Ima Tata Diosï úsïndi', espanol: 'Él hace una imagen religiosa'),
+      FraseCultura(purepecha: 'Tsiri sesi', espanol: 'El maíz es bueno'),
+      FraseCultura(purepecha: 'Ji ánchikuarhisïnka', espanol: 'Yo trabajo'),
+      FraseCultura(purepecha: 'Tata Diosï sesi jásï', espanol: 'La imagen religiosa es bonita'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji jak\'i jimpo úsïnka»?',
+        opciones: ['Él hace una imagen religiosa', 'Yo hago cosas con la mano', 'Yo trabajo', 'El maíz es bueno'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «La imagen religiosa es bonita» en purépecha?',
+        opciones: ['Ji ánchikuarhisïnka', 'Tsiri sesi', 'Tata Diosï sesi jásï', 'Ima Tata Diosï úsïndi'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «tsiri» en purépecha?',
+        opciones: ['fiesta', 'mano', 'maíz', 'lago'],
         correcta: 2,
       ),
     ],
@@ -253,6 +319,30 @@ const temasCultura = <TemaCultura>[
         correcta: 1,
       ),
     ],
+    frases: [
+      FraseCultura(purepecha: 'Ji warhasïnka', espanol: 'Yo bailo'),
+      FraseCultura(purepecha: 'Ima warhasïndi', espanol: 'Él baila'),
+      FraseCultura(purepecha: 'Warhariicha warhasïndikxï', espanol: 'Los danzantes bailan'),
+      FraseCultura(purepecha: 'Kw\'inchikwa sesi', espanol: 'La fiesta es bonita'),
+      FraseCultura(purepecha: 'Ji kústakwa kurhangusïnka', espanol: 'Yo escucho el instrumento musical'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji warhasïnka»?',
+        opciones: ['Él baila', 'Yo bailo', 'La fiesta es bonita', 'Los danzantes bailan'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Yo escucho el instrumento musical» en purépecha?',
+        opciones: ['Kw\'inchikwa sesi', 'Warhariicha warhasïndikxï', 'Ji kústakwa kurhangusïnka', 'Ima warhasïndi'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «warhani» en purépecha?',
+        opciones: ['cantar', 'comer', 'bailar', 'caminar'],
+        correcta: 2,
+      ),
+    ],
   ),
   TemaCultura(
     clave: 'noche-de-muertos',
@@ -320,6 +410,30 @@ const temasCultura = <TemaCultura>[
         correcta: 3,
       ),
     ],
+    frases: [
+      FraseCultura(purepecha: 'Chúrikwa sesi', espanol: 'La noche es bonita'),
+      FraseCultura(purepecha: 'Ji parakatani exesïnka', espanol: 'Yo veo la mariposa'),
+      FraseCultura(purepecha: 'Tsitsiki sesi jásï', espanol: 'La flor es bonita'),
+      FraseCultura(purepecha: 'Ji kejtsïtakua úsïnka', espanol: 'Yo hago una ofrenda'),
+      FraseCultura(purepecha: 'Kutsi k\'éri', espanol: 'La luna es grande'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Chúrikwa sesi»?',
+        opciones: ['Yo veo la mariposa', 'La noche es bonita', 'Yo hago una ofrenda', 'La flor es bonita'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «La luna es grande» en purépecha?',
+        opciones: ['Ji kejtsïtakua úsïnka', 'Tsitsiki sesi jásï', 'Kutsi k\'éri', 'Ji parakatani exesïnka'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «parakata» en purépecha?',
+        opciones: ['flor', 'luna', 'mariposa', 'ofrenda'],
+        correcta: 2,
+      ),
+    ],
   ),
   TemaCultura(
     clave: 'pirekua',
@@ -380,6 +494,30 @@ const temasCultura = <TemaCultura>[
           "Son los guardianes del panteón",
         ],
         correcta: 1,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Ji pirésïnka', espanol: 'Yo canto'),
+      FraseCultura(purepecha: 'Ima pirésïndi', espanol: 'Él o ella canta'),
+      FraseCultura(purepecha: 'Ji ma pirekwa kurhangusïnka', espanol: 'Yo escucho una canción'),
+      FraseCultura(purepecha: 'Piréri sétimu jimpo pirésïndi', espanol: 'El cantor canta con la guitarra'),
+      FraseCultura(purepecha: 'Pirekwa sesi', espanol: 'La canción es bonita'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji pirésïnka»?',
+        opciones: ['Él o ella canta', 'Yo canto', 'El cantor canta con la guitarra', 'Yo escucho una canción'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «La canción es bonita» en purépecha?',
+        opciones: ['Piréri sétimu jimpo pirésïndi', 'Ji ma pirekwa kurhangusïnka', 'Pirekwa sesi', 'Ima pirésïndi'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «piréni» en purépecha?',
+        opciones: ['bailar', 'escuchar', 'cantar', 'trabajar'],
+        correcta: 2,
       ),
     ],
   ),
@@ -454,6 +592,30 @@ const temasCultura = <TemaCultura>[
         correcta: 1,
       ),
     ],
+    frases: [
+      FraseCultura(purepecha: 'Ji sétimu úsïnka', espanol: 'Yo hago una guitarra'),
+      FraseCultura(purepecha: 'Ima ánchikuarhisïndi', espanol: 'Él trabaja'),
+      FraseCultura(purepecha: 'Ji jak\'i jimpo ánchikuarhisïnka', espanol: 'Yo trabajo con las manos'),
+      FraseCultura(purepecha: 'Sétimu sesi jásï', espanol: 'La guitarra es bonita'),
+      FraseCultura(purepecha: 'Ji mayapikwarhu xanharasïnka', espanol: 'Yo camino en el mercado'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji sétimu úsïnka»?',
+        opciones: ['Él trabaja', 'Yo hago una guitarra', 'La guitarra es bonita', 'Yo trabajo con las manos'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Yo camino en el mercado» en purépecha?',
+        opciones: ['Sétimu sesi jásï', 'Ji jak\'i jimpo ánchikuarhisïnka', 'Ji mayapikwarhu xanharasïnka', 'Ima ánchikuarhisïndi'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «sétimu» en purépecha?',
+        opciones: ['mercado', 'mano', 'guitarra', 'fiesta'],
+        correcta: 2,
+      ),
+    ],
   ),
   TemaCultura(
     clave: 'comida-purepecha',
@@ -513,6 +675,30 @@ const temasCultura = <TemaCultura>[
           "Porque se sirve en jícaras verdes",
         ],
         correcta: 1,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Ji k\'urhunda t\'iresïnka', espanol: 'Yo como corundas'),
+      FraseCultura(purepecha: 'Ji uchepu t\'iresïnka', espanol: 'Yo como uchepos'),
+      FraseCultura(purepecha: 'Churhipu sesi', espanol: 'El churipo es rico'),
+      FraseCultura(purepecha: 'Marhuatee', espanol: 'Buen provecho'),
+      FraseCultura(purepecha: 'Ji tsiri t\'iresïnka', espanol: 'Yo como maíz'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji k\'urhunda t\'iresïnka»?',
+        opciones: ['Yo como uchepos', 'Yo como corundas', 'Buen provecho', 'El churipo es rico'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Yo como maíz» en purépecha?',
+        opciones: ['Marhuatee', 'Churhipu sesi', 'Ji tsiri t\'iresïnka', 'Ji uchepu t\'iresïnka'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «t\'ireni» en purépecha?',
+        opciones: ['cantar', 'ver', 'comer', 'hacer'],
+        correcta: 2,
       ),
     ],
   ),
@@ -580,6 +766,30 @@ const temasCultura = <TemaCultura>[
           "Se inauguró la mina Dos Estrellas",
         ],
         correcta: 1,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Ji jwátarhu xanharasïnka', espanol: 'Yo camino en el cerro'),
+      FraseCultura(purepecha: 'Ji wanopikwa exesïnka', espanol: 'Yo veo la procesión'),
+      FraseCultura(purepecha: 'Ji tiósïorhu uandatsekorhesïnka', espanol: 'Yo rezo en la iglesia'),
+      FraseCultura(purepecha: 'Kw\'inchikwa k\'éri', espanol: 'La fiesta es grande'),
+      FraseCultura(purepecha: 'Diosï meyamu', espanol: 'Muchas gracias'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji jwátarhu xanharasïnka»?',
+        opciones: ['Yo veo la procesión', 'Yo camino en el cerro', 'La fiesta es grande', 'Yo rezo en la iglesia'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Muchas gracias» en purépecha?',
+        opciones: ['Kw\'inchikwa k\'éri', 'Ji tiósïorhu uandatsekorhesïnka', 'Diosï meyamu', 'Ji wanopikwa exesïnka'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «tiósïo» en purépecha?',
+        opciones: ['cerro', 'procesión', 'iglesia', 'fiesta'],
+        correcta: 2,
       ),
     ],
   ),
@@ -652,6 +862,30 @@ const temasCultura = <TemaCultura>[
           "En representar una batalla con machetes en el atrio",
         ],
         correcta: 1,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: 'Ji tsitsiki kejtsïtasïnka', espanol: 'Yo ofrezco flores'),
+      FraseCultura(purepecha: 'Warhitiicha warhasïndikxï', espanol: 'Las mujeres bailan'),
+      FraseCultura(purepecha: 'Ji tiósïorhu pirésïnka', espanol: 'Yo canto en la iglesia'),
+      FraseCultura(purepecha: 'Ji wanopikwarhu xanharasïnka', espanol: 'Yo camino en la procesión'),
+      FraseCultura(purepecha: 'Jucha kw\'inchikwa úsïnkakxï', espanol: 'Nosotros hacemos la fiesta'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji tsitsiki kejtsïtasïnka»?',
+        opciones: ['Las mujeres bailan', 'Yo ofrezco flores', 'Yo camino en la procesión', 'Yo canto en la iglesia'],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Nosotros hacemos la fiesta» en purépecha?',
+        opciones: ['Ji wanopikwarhu xanharasïnka', 'Ji tiósïorhu pirésïnka', 'Jucha kw\'inchikwa úsïnkakxï', 'Warhitiicha warhasïndikxï'],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «tsitsiki» en purépecha?',
+        opciones: ['iglesia', 'fiesta', 'flor', 'procesión'],
+        correcta: 2,
       ),
     ],
   ),
