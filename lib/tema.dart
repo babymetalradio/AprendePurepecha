@@ -33,7 +33,15 @@ const coloresLeccion = <Color>[
   Color(0xFF26A69A), // Vestimenta
   Color(0xFFEC407A), // Fiesta
   Color(0xFF5C6BC0), // Paisaje
+  Color(0xFFD81B60), // Colores
+  Color(0xFF039BE5), // Clima y tiempo
+  Color(0xFFFB8C00), // Verbos
 ];
+
+/// Contador para reiniciar la app sin cerrarla: al subir, la raíz
+/// se reconstruye y vuelve a leer el contenido del disco. Lo usa
+/// el botón "Reiniciar la app" tras actualizar el contenido.
+final reinicioApp = ValueNotifier<int>(0);
 
 Color colorDeLeccion(int indice) =>
     coloresLeccion[indice % coloresLeccion.length];

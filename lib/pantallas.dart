@@ -736,11 +736,14 @@ class _TarjetaLeccion extends StatelessWidget {
     final total = leccion.palabras.length;
     final completa = total > 0 && vistas == total;
     final color = colorDeLeccion(indice);
-    String? imagen;
-    for (final p in leccion.palabras) {
-      if (p.tieneImagen) {
-        imagen = p.imagen;
-        break;
+    String? imagen = leccion.portada;
+    if (imagen == null || imagen.isEmpty) {
+      imagen = null;
+      for (final p in leccion.palabras) {
+        if (p.tieneImagen) {
+          imagen = p.imagen;
+          break;
+        }
       }
     }
     return Container(
@@ -874,6 +877,15 @@ class PantallaLeccion extends StatelessWidget {
                   Expanded(
                     child: ListView(
                       children: [
+                        if (leccion.portada != null &&
+                            leccion.portada!.isNotEmpty) ...[
+                          ImagenContenido(
+                            ruta: leccion.portada,
+                            alto: 180,
+                            radio: 20,
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                         for (final intro in leccion.intros) ...[
                           Container(
                             decoration: decoracionTarjeta(radio: 18),
@@ -1704,6 +1716,7 @@ class _TarjetaContenidoState extends State<_TarjetaContenido> {
   String? _versionNueva;
   bool _buscando = false;
   bool _actualizando = false;
+  bool _actualizadoEnSesion = false;
   double? _progreso;
   String _mensaje = '';
 
@@ -1759,6 +1772,7 @@ class _TarjetaContenidoState extends State<_TarjetaContenido> {
       if (!mounted) return;
       setState(() {
         _actualizando = false;
+        _actualizadoEnSesion = true;
         _versionNueva = null;
         _mensaje = '¡Listo! Contenido actualizado. 🎉';
       });
@@ -1843,6 +1857,32 @@ class _TarjetaContenidoState extends State<_TarjetaContenido> {
               ),
             ),
           ),
+          if (_actualizadoEnSesion) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 52,
+              child: OutlinedButton.icon(
+                onPressed: () => reinicioApp.value++,
+                icon: const Icon(Icons.restart_alt),
+                label: const Text(
+                  'Reiniciar la app',
+                  style: TextStyle(fontSize: 18),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colorAcento,
+                  side: const BorderSide(color: colorAcento, width: 1.6),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(16)),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Reinicia para cargar el contenido nuevo sin cerrar la app.',
+              style: TextStyle(fontSize: 14, color: colorTenue),
+            ),
+          ],
         ],
       ),
     );

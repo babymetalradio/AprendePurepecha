@@ -219,11 +219,16 @@ class Leccion {
   final List<Intro> intros;
   final List<Palabra> palabras;
 
+  /// Imagen de portada en el contenido descargable
+  /// (`imagenes/lecciones/<clave>.jpg`), si la lección trae una.
+  final String? portada;
+
   Leccion({
     required this.id,
     required this.nombre,
     required this.intros,
     required this.palabras,
+    this.portada,
   });
 
   factory Leccion.desdeJson(Map<String, dynamic> j) {
@@ -231,6 +236,7 @@ class Leccion {
     return Leccion(
       id: id,
       nombre: (j['nombre'] ?? '').toString(),
+      portada: j['portada'] as String?,
       intros: ((j['intros'] as List?) ?? [])
           .whereType<Map<String, dynamic>>()
           .map(Intro.desdeJson)

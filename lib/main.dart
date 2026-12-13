@@ -76,7 +76,11 @@ class AprendePurepechaApp extends StatelessWidget {
           },
         ),
       ),
-      home: const PantallaRaiz(),
+      home: ValueListenableBuilder<int>(
+        valueListenable: reinicioApp,
+        builder: (context, vuelta, _) =>
+            PantallaRaiz(key: ValueKey('raiz-$vuelta')),
+      ),
     );
   }
 }

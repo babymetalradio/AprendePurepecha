@@ -232,4 +232,67 @@ const frasesPorLeccion = <int, FrasesDeLeccion>{
       ),
     ],
   ),
+  11: FrasesDeLeccion(
+    clave: 'colores',
+    frases: [
+      FraseLeccion(
+        purepecha: 'Tsitsikit charhapiti jásï',
+        espanol: 'La flor es roja',
+      ),
+      FraseLeccion(
+        purepecha: 'Káts\'ïkwa turhipiti jásï',
+        espanol: 'El sombrero es negro',
+      ),
+      FraseLeccion(
+        purepecha: 'Anhatapu xurhapiti jásï',
+        espanol: 'El árbol es verde',
+      ),
+      FraseLeccion(
+        purepecha: 'Auanda tsïrangeti jásï',
+        espanol: 'El cielo es azul',
+      ),
+      FraseLeccion(
+        purepecha: 'Ji tsïpambiti wanenkwa exesïnka',
+        espanol: 'Yo veo la blusa amarilla',
+      ),
+    ],
+  ),
+  12: FrasesDeLeccion(
+    clave: 'clima',
+    frases: [
+      FraseLeccion(purepecha: 'Iásï ts\'irakua', espanol: 'Hoy hace frío'),
+      FraseLeccion(purepecha: 'Iásï aparhikua', espanol: 'Hoy hace calor'),
+      FraseLeccion(
+        purepecha: 'Ji kutsi exesïnka',
+        espanol: 'Yo veo la luna',
+      ),
+      FraseLeccion(purepecha: 'Pauani janisïndi', espanol: 'Mañana llueve'),
+      FraseLeccion(
+        purepecha: 'Erendipakua sesi jásï',
+        espanol: 'El amanecer es bonito',
+      ),
+    ],
+  ),
+  13: FrasesDeLeccion(
+    clave: 'verbos',
+    frases: [
+      FraseLeccion(
+        purepecha: 'Ji pirésïnka ka uarhasïnka',
+        espanol: 'Yo canto y bailo',
+      ),
+      FraseLeccion(
+        purepecha: 'Jucha jorhenguarhisïnkakxï',
+        espanol: 'Nosotros aprendemos',
+      ),
+      FraseLeccion(purepecha: 'Ji karasïnka', espanol: 'Yo escribo'),
+      FraseLeccion(
+        purepecha: 'Warhitiicha terekurhisïndikxï',
+        espanol: 'Las mujeres ríen',
+      ),
+      FraseLeccion(
+        purepecha: 'Ji xanharasïnka ka uiriasïnka',
+        espanol: 'Yo camino y corro',
+      ),
+    ],
+  ),
 };

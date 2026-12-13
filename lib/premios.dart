@@ -43,7 +43,7 @@ const catalogoLogros = <Logro>[
   Logro(
     clave: 'todas-palabras',
     titulo: 'Todas las palabras',
-    descripcion: 'Viste las 302 palabras',
+    descripcion: 'Viste todas las palabras',
     icono: Icons.emoji_events_outlined,
   ),
   Logro(
@@ -61,7 +61,7 @@ const catalogoLogros = <Logro>[
   Logro(
     clave: 'todas-lecciones',
     titulo: 'Todas las lecciones',
-    descripcion: 'Completaste las 10 lecciones',
+    descripcion: 'Completaste todas las lecciones',
     icono: Icons.military_tech_outlined,
   ),
   Logro(
