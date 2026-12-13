@@ -413,15 +413,9 @@ class PantallaInicio extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 SizedBox(
-                  height: 60,
+                  height: 64,
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => PantallaPracticar(datos: datos),
-                        ),
-                      );
-                    },
+                    onPressed: () => abrirRepasoDeHoy(context, datos),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: colorAmbar,
                       foregroundColor: colorTexto,
@@ -430,15 +424,21 @@ class PantallaInicio extends StatelessWidget {
                         borderRadius: BorderRadius.circular(18),
                       ),
                     ),
-                    icon: const Icon(Icons.school, size: 26),
+                    icon: const Icon(Icons.replay_circle_filled, size: 28),
                     label: const Text(
-                      'Practicar',
+                      'Repaso de hoy',
                       style: TextStyle(
-                        fontSize: 21,
+                        fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  '10 preguntas: lo que has fallado, lo olvidado y palabras nuevas.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: colorTenue),
                 ),
                 const SizedBox(height: 24),
                 const Text(

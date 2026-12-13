@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 
 import 'contenido.dart';
 import 'progreso.dart';
@@ -11,6 +13,8 @@ import 'tema.dart';
 /// anterior/siguiente. Cada tarjeta trae imagen grande, palabra en
 /// purépecha, traducción y botones flotantes para escuchar el audio
 /// y marcar favorita. Abrir una tarjeta cuenta la palabra como vista.
+/// Fase 5: también puedes grabar tu pronunciación y escucharla
+/// junto al audio original para comparar.
 class PantallaTarjetas extends StatefulWidget {
   final Leccion leccion;
   final int indiceInicial;
@@ -31,6 +35,15 @@ class _PantallaTarjetasState extends State<PantallaTarjetas> {
   final AudioPlayer _audio = AudioPlayer();
   bool _reproduciendo = false;
 
+  // Grabar y comparar (Fase 5).
+  final AudioRecorder _grabadora = AudioRecorder();
+  bool _grabando = false;
+  bool _reproduciendoGrabacion = false;
+
+  /// Grabación de la palabra actual (se borra al cambiar de tarjeta).
+  String? _grabacionPath;
+  String? _grabacionClave;
+
   /// Futuros de imagen ya pedidos, para que no parpadeen al deslizar.
   final Map<String, Future<File?>> _imagenes = {};
 
@@ -44,7 +57,12 @@ class _PantallaTarjetasState extends State<PantallaTarjetas> {
     _paginas = PageController(initialPage: _indice);
     Progreso.instancia.marcarVista(_palabra.clave);
     _audio.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _reproduciendo = false);
+      if (mounted) {
+        setState(() {
+          _reproduciendo = false;
+          _reproduciendoGrabacion = false;
+        });
+      }
     });
   }
 
@@ -52,13 +70,18 @@ class _PantallaTarjetasState extends State<PantallaTarjetas> {
   void dispose() {
     _paginas.dispose();
     _audio.dispose();
+    _grabadora.dispose();
     super.dispose();
   }
 
   void _alCambiarPagina(int i) {
+    if (_grabando) _detenerGrabacion();
     setState(() {
       _indice = i;
       _reproduciendo = false;
+      _reproduciendoGrabacion = false;
+      _grabacionPath = null;
+      _grabacionClave = null;
     });
     _audio.stop();
     Progreso.instancia.marcarVista(_palabra.clave);
@@ -67,8 +90,77 @@ class _PantallaTarjetasState extends State<PantallaTarjetas> {
   Future<void> _reproducir(Palabra palabra) async {
     final archivo = await Contenido.archivoContenido(palabra.audio);
     if (archivo == null || !mounted) return;
-    setState(() => _reproduciendo = true);
+    setState(() {
+      _reproduciendo = true;
+      _reproduciendoGrabacion = false;
+    });
     await _audio.play(DeviceFileSource(archivo.path));
+  }
+
+  /// Empieza a grabar tu pronunciación. Si no hay permiso de
+  /// micrófono, avisa con amabilidad cómo activarlo.
+  Future<void> _empezarGrabacion() async {
+    final permiso = await _grabadora.hasPermission();
+    if (!mounted) return;
+    if (!permiso) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Sin permiso de micrófono no puedo grabar. '
+            'Actívalo en Ajustes → Apps → Aprende Purépecha → Permisos.',
+          ),
+          duration: Duration(seconds: 5),
+        ),
+      );
+      return;
+    }
+    await _audio.stop();
+    final temporal = await getTemporaryDirectory();
+    final ruta = '${temporal.path}/mi-pronunciacion.m4a';
+    try {
+      await _grabadora.start(
+        const RecordConfig(encoder: AudioEncoder.aacLc),
+        path: ruta,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo grabar, inténtalo de nuevo.')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _grabando = true;
+      _reproduciendo = false;
+      _reproduciendoGrabacion = false;
+      _grabacionPath = null;
+      _grabacionClave = null;
+    });
+  }
+
+  Future<void> _detenerGrabacion() async {
+    final ruta = await _grabadora.stop();
+    if (!mounted) return;
+    setState(() {
+      _grabando = false;
+      if (ruta != null) {
+        _grabacionPath = ruta;
+        _grabacionClave = _palabra.clave;
+      }
+    });
+  }
+
+  Future<void> _reproducirGrabacion() async {
+    final ruta = _grabacionPath;
+    if (ruta == null) return;
+    await _audio.stop();
+    if (!mounted) return;
+    setState(() {
+      _reproduciendoGrabacion = true;
+      _reproduciendo = false;
+    });
+    await _audio.play(DeviceFileSource(ruta));
   }
 
   Future<File?> _imagenDe(Palabra palabra) {
@@ -318,10 +410,87 @@ class _PantallaTarjetasState extends State<PantallaTarjetas> {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
+            if (esActual)
+              _controlesGrabacion()
+            else
+              const SizedBox(height: 52),
+            const SizedBox(height: 4),
           ],
         ),
       ),
+    );
+  }
+
+  /// Grabar y comparar: graba tu voz y escúchala junto al audio
+  /// original (botón flotante de play) para comparar tu oído.
+  Widget _controlesGrabacion() {
+    final hayGrabacion =
+        _grabacionPath != null && _grabacionClave == _palabra.clave;
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: _grabando ? _detenerGrabacion : _empezarGrabacion,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _grabando
+                    ? const Color(0xFFB3261E)
+                    : colorPanel,
+                foregroundColor: _grabando ? Colors.white : colorTexto,
+                elevation: 0,
+                side: BorderSide(
+                  color: _grabando ? const Color(0xFFB3261E) : colorBorde,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              icon: Icon(_grabando ? Icons.stop : Icons.mic, size: 24),
+              label: Text(
+                _grabando ? 'Detener' : 'Grabar mi voz',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: SizedBox(
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: hayGrabacion && !_grabando
+                  ? _reproducirGrabacion
+                  : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colorAmbarClaro.withValues(alpha: 0.45),
+                foregroundColor: colorTexto,
+                disabledBackgroundColor: colorTrack.withValues(alpha: 0.45),
+                disabledForegroundColor: colorTenue,
+                elevation: 0,
+                side: BorderSide(
+                  color: hayGrabacion ? colorAmbar : colorBorde,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              icon: Icon(
+                _reproduciendoGrabacion ? Icons.volume_up : Icons.play_arrow,
+                size: 24,
+              ),
+              label: const Text(
+                'Escucharme',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

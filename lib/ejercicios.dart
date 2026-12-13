@@ -14,6 +14,9 @@ import 'viejito.dart';
 /// Fase 2 del plan: ejercicios para practicar el vocabulario.
 /// Quiz, escucha y emparejar, con alcance elegible (todas las
 /// palabras, las favoritas o una lección).
+/// Fase 5: las rondas se arman con repaso inteligente (salen más
+/// las palabras falladas u olvidadas), se suma el dictado y el
+/// Repaso de hoy mezcla repaso con palabras nuevas.
 
 /// Estados tras responder, pensados para el fondo crema:
 /// fondos suaves con borde fuerte y texto oscuro siempre legible.
@@ -28,6 +31,7 @@ const _colorAmbarTexto = Color(0xFF9A6200); // ámbar oscuro para texto
 const _degradadoQuiz = [Color(0xFF2E7D32), Color(0xFF1B5E20)];
 const _degradadoEscucha = [Color(0xFFF9A825), Color(0xFFE65100)];
 const _degradadoEmparejar = [Color(0xFF1565C0), Color(0xFF0D47A1)];
+const _degradadoDictado = [Color(0xFF7B1FA2), Color(0xFF4A148C)];
 
 /// Mínimo de palabras para que un ejercicio se pueda jugar.
 const _minimoOpciones = 4; // quiz y escucha: 4 opciones
@@ -251,6 +255,30 @@ class _PantallaPracticarState extends State<PantallaPracticar> {
                     }
                     _abrir(
                       _PantallaEmparejar(
+                        alcance: alcance.palabras,
+                        nombreAlcance: alcance.nombre,
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                _TarjetaEjercicio(
+                  icono: Icons.keyboard_outlined,
+                  degradado: _degradadoDictado,
+                  titulo: 'Dictado',
+                  descripcion: 'Escucha y escribe en purépecha',
+                  detalle: conAudio >= 1
+                      ? '${min(10, conAudio)} preguntas'
+                      : 'No hay palabras con audio',
+                  alTocar: () {
+                    if (conAudio < 1) {
+                      _avisar(
+                        'Para el dictado se necesitan palabras con audio y en «${alcance.nombre}» no hay ninguna. Elige otro alcance.',
+                      );
+                      return;
+                    }
+                    _abrir(
+                      _PantallaDictado(
                         alcance: alcance.palabras,
                         nombreAlcance: alcance.nombre,
                       ),
@@ -877,15 +905,27 @@ class _PreguntaQuiz {
 }
 
 /// Quiz de opción múltiple, alternando la dirección entre preguntas.
+/// Las palabras se eligen con repaso inteligente (salen más las
+/// falladas u olvidadas), salvo que vengan preseleccionadas, como
+/// en el Repaso de hoy.
 class _PantallaQuiz extends StatefulWidget {
   final List<Palabra> alcance;
   final List<Palabra> todas;
   final String nombreAlcance;
 
+  /// Título de la pantalla; si es null se usa "Quiz · alcance".
+  final String? titulo;
+
+  /// Palabras ya elegidas para la ronda (Repaso de hoy). En
+  /// "Otra ronda" se vuelve a armar la mezcla.
+  final List<Palabra>? preseleccionadas;
+
   const _PantallaQuiz({
     required this.alcance,
     required this.todas,
     required this.nombreAlcance,
+    this.titulo,
+    this.preseleccionadas,
   });
 
   @override
@@ -899,6 +939,7 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
   int _aciertos = 0;
   String? _elegida;
   bool _terminada = false;
+  bool _primeraVez = true;
   int _puntosGanados = 0;
   List<Logro> _logrosNuevos = [];
 
@@ -911,11 +952,18 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
   }
 
   void _generar() {
-    final pool = widget.alcance
-        .where((p) => p.espanol.trim().isNotEmpty)
-        .toList()
-      ..shuffle(_azar);
-    final elegidas = pool.take(10).toList();
+    final List<Palabra> elegidas;
+    if (widget.preseleccionadas != null && _primeraVez) {
+      elegidas = widget.preseleccionadas!;
+    } else if (widget.preseleccionadas != null) {
+      // Otra ronda del Repaso de hoy: mezcla nueva de repaso.
+      elegidas = Progreso.instancia.repasoDeHoy(widget.todas, _azar);
+    } else {
+      final pool =
+          widget.alcance.where((p) => p.espanol.trim().isNotEmpty).toList();
+      elegidas = Progreso.instancia.elegirPonderado(pool, 10, _azar);
+    }
+    _primeraVez = false;
     final inicio = _azar.nextInt(2);
     _preguntas = [
       for (var i = 0; i < elegidas.length; i++)
@@ -951,9 +999,14 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
 
   void _responder(String opcion) {
     if (_elegida != null) return;
+    final acierto = opcion == _pregunta.correcta;
+    Progreso.instancia.registrarResultado(
+      _pregunta.palabra.clave,
+      acierto: acierto,
+    );
     setState(() {
       _elegida = opcion;
-      if (opcion == _pregunta.correcta) _aciertos++;
+      if (acierto) _aciertos++;
     });
   }
 
@@ -984,7 +1037,7 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Encabezado(
-                titulo: 'Quiz · ${widget.nombreAlcance}',
+                titulo: widget.titulo ?? 'Quiz · ${widget.nombreAlcance}',
                 alVolver: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: 14),
@@ -1150,10 +1203,10 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
   }
 
   void _generar() {
-    final pool = widget.alcance.where((p) => p.tieneAudio).toList()
-      ..shuffle(_azar);
+    final pool = widget.alcance.where((p) => p.tieneAudio).toList();
+    final elegidas = Progreso.instancia.elegirPonderado(pool, 10, _azar);
     _preguntas = [
-      for (final palabra in pool.take(10))
+      for (final palabra in elegidas)
         _PreguntaEscucha(
           palabra: palabra,
           opciones: [
@@ -1188,9 +1241,14 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
 
   void _responder(String opcion) {
     if (_elegida != null) return;
+    final acierto = opcion == _pregunta.correcta;
+    Progreso.instancia.registrarResultado(
+      _pregunta.palabra.clave,
+      acierto: acierto,
+    );
     setState(() {
       _elegida = opcion;
-      if (opcion == _pregunta.correcta) _aciertos++;
+      if (acierto) _aciertos++;
     });
   }
 
@@ -1476,6 +1534,10 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
   late List<Palabra> _izquierda; // columna purépecha, revuelta
   late List<Palabra> _derecha; // columna español, revuelta
   final Set<String> _resueltos = {};
+
+  /// Palabras que estuvieron en un intento fallido de la ronda:
+  /// al terminar se registran como fallo para el repaso.
+  final Set<String> _conError = {};
   String? _selIzq;
   String? _selDer;
   String? _errorIzq;
@@ -1501,15 +1563,16 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
   }
 
   void _generar() {
-    final pool = widget.alcance
-        .where((p) => p.espanol.trim().isNotEmpty)
-        .toList()
-      ..shuffle(_azar);
+    final pool =
+        widget.alcance.where((p) => p.espanol.trim().isNotEmpty).toList();
+    // Orden ponderado por repaso: salen más las falladas u olvidadas.
+    final ordenadas =
+        Progreso.instancia.elegirPonderado(pool, pool.length, _azar);
     // Pares sin purépecha ni español repetidos, para que no haya duda.
     final pares = <Palabra>[];
     final purepechas = <String>{};
     final espanoles = <String>{};
-    for (final p in pool) {
+    for (final p in ordenadas) {
       if (pares.length >= 5) break;
       if (!purepechas.add(p.purepecha.trim().toLowerCase())) continue;
       if (!espanoles.add(p.espanol.trim().toLowerCase())) continue;
@@ -1518,6 +1581,7 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
     _izquierda = [...pares]..shuffle(_azar);
     _derecha = [...pares]..shuffle(_azar);
     _resueltos.clear();
+    _conError.clear();
     _selIzq = null;
     _selDer = null;
     _errorIzq = null;
@@ -1557,12 +1621,21 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
       } else {
         _errorIzq = izq;
         _errorDer = der;
+        _conError.addAll([izq, der]);
       }
     });
     if (izq == der) {
       if (_resueltos.length >= _totalPares) {
         // Un respiro para ver el último par en verde.
         _temporizador = Timer(const Duration(milliseconds: 700), () async {
+          // Registro para el repaso: acierto por par completado y
+          // fallo si la palabra estuvo en un intento equivocado.
+          for (final palabra in _izquierda) {
+            await Progreso.instancia.registrarResultado(
+              palabra.clave,
+              acierto: !_conError.contains(palabra.clave),
+            );
+          }
           // +10 puntos por par; perfecta si no hubo errores.
           _puntosGanados = _totalPares * 10;
           _logrosNuevos = await Progreso.instancia.terminarRonda(
@@ -1712,3 +1785,409 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
     );
   }
 }
+
+/// Abre el Repaso de hoy: ronda de 10 preguntas mezclando repaso
+/// (falladas u olvidadas) con palabras nuevas, reutilizando el
+/// quiz. Cuenta para puntos, racha y logros como cualquier ronda.
+void abrirRepasoDeHoy(BuildContext context, Map<String, dynamic> datos) {
+  final lecciones = leccionesDesdeDatos(datos);
+  final todas = [for (final l in lecciones) ...l.palabras];
+  final mezcla = Progreso.instancia.repasoDeHoy(todas, Random());
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => _PantallaQuiz(
+        alcance: todas,
+        todas: todas,
+        nombreAlcance: 'Repaso de hoy',
+        titulo: 'Repaso de hoy',
+        preseleccionadas: mezcla,
+      ),
+    ),
+  );
+}
+
+/// Normaliza para revisar el dictado: sin mayúsculas, sin acentos,
+/// sin apóstrofos ni ï, y espacios colapsados. Así se acepta la
+/// palabra escrita con o sin esos signos.
+String _normalizarDictado(String texto) {
+  var r = texto.toLowerCase().trim();
+  const mapa = {
+    'á': 'a',
+    'é': 'e',
+    'í': 'i',
+    'ó': 'o',
+    'ú': 'u',
+    'ü': 'u',
+    'ï': 'i',
+    'ñ': 'n',
+    "'": '',
+    '’': '',
+    '¡': '',
+    '!': '',
+    '¿': '',
+    '?': '',
+  };
+  mapa.forEach((k, v) => r = r.replaceAll(k, v));
+  return r.replaceAll(RegExp(r'\s+'), ' ');
+}
+
+/// Dictado: escuchar el audio de una palabra y escribirla en
+/// purépecha. Acepta con o sin acentos/apóstrofos/ï y muestra la
+/// forma correcta al fallar. Registra aciertos y fallos para el
+/// repaso inteligente, como los demás ejercicios.
+class _PantallaDictado extends StatefulWidget {
+  final List<Palabra> alcance;
+  final String nombreAlcance;
+
+  const _PantallaDictado({
+    required this.alcance,
+    required this.nombreAlcance,
+  });
+
+  @override
+  State<_PantallaDictado> createState() => _PantallaDictadoState();
+}
+
+class _PantallaDictadoState extends State<_PantallaDictado> {
+  final Random _azar = Random();
+  final AudioPlayer _audio = AudioPlayer();
+  final TextEditingController _texto = TextEditingController();
+  final FocusNode _foco = FocusNode();
+  late List<Palabra> _palabras;
+  int _indice = 0;
+  int _aciertos = 0;
+
+  /// null = aún no revisa; true/false = resultado de esta pregunta.
+  bool? _resultado;
+  bool _terminada = false;
+  bool _reproduciendo = false;
+  int _puntosGanados = 0;
+  List<Logro> _logrosNuevos = [];
+
+  Palabra get _palabra => _palabras[_indice];
+
+  @override
+  void initState() {
+    super.initState();
+    _generar();
+    _audio.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _reproduciendo = false);
+    });
+    // La primera palabra suena sola al abrir.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reproducir());
+  }
+
+  @override
+  void dispose() {
+    _audio.dispose();
+    _texto.dispose();
+    _foco.dispose();
+    super.dispose();
+  }
+
+  void _generar() {
+    final pool = widget.alcance.where((p) => p.tieneAudio).toList();
+    _palabras = Progreso.instancia.elegirPonderado(pool, 10, _azar);
+    _indice = 0;
+    _aciertos = 0;
+    _resultado = null;
+    _terminada = false;
+    _reproduciendo = false;
+    _puntosGanados = 0;
+    _logrosNuevos = [];
+    _texto.clear();
+  }
+
+  Future<void> _reproducir() async {
+    final archivo = await Contenido.archivoContenido(_palabra.audio);
+    if (archivo == null || !mounted) return;
+    await _audio.stop();
+    if (!mounted) return;
+    setState(() => _reproduciendo = true);
+    await _audio.play(DeviceFileSource(archivo.path));
+  }
+
+  void _revisar() {
+    if (_resultado != null) return;
+    final escrito = _normalizarDictado(_texto.text);
+    if (escrito.isEmpty) return;
+    final acierto = escrito == _normalizarDictado(_palabra.purepecha);
+    Progreso.instancia.registrarResultado(_palabra.clave, acierto: acierto);
+    setState(() {
+      _resultado = acierto;
+      if (acierto) _aciertos++;
+    });
+    _foco.unfocus();
+  }
+
+  void _rendirse() {
+    if (_resultado != null) return;
+    Progreso.instancia.registrarResultado(_palabra.clave, acierto: false);
+    setState(() => _resultado = false);
+    _foco.unfocus();
+  }
+
+  Future<void> _siguiente() async {
+    if (_indice >= _palabras.length - 1) {
+      _audio.stop();
+      // +10 puntos por acierto; perfecta si no falló ninguna.
+      _puntosGanados = _aciertos * 10;
+      _logrosNuevos = await Progreso.instancia.terminarRonda(
+        puntosGanados: _puntosGanados,
+        perfecta: _aciertos == _palabras.length,
+      );
+      if (mounted) {
+        setState(() {
+          _terminada = true;
+          _reproduciendo = false;
+        });
+      }
+    } else {
+      setState(() {
+        _indice++;
+        _resultado = null;
+        _texto.clear();
+      });
+      _reproducir();
+      _foco.requestFocus();
+    }
+  }
+
+  void _otraRonda() {
+    setState(_generar);
+    _reproducir();
+    _foco.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Encabezado(
+                titulo: 'Dictado · ${widget.nombreAlcance}',
+                alVolver: () => Navigator.of(context).pop(),
+              ),
+              const SizedBox(height: 14),
+              if (_terminada)
+                Expanded(
+                  child: _FinRonda(
+                    detalle: 'Acertaste $_aciertos de ${_palabras.length}',
+                    mensaje: _mensajeDesempeno(_aciertos, _palabras.length),
+                    puntosGanados: _puntosGanados,
+                    logrosNuevos: _logrosNuevos,
+                    alOtraRonda: _otraRonda,
+                  ),
+                )
+              else ...[
+                _ContadorRonda(
+                  actual: _indice + 1,
+                  total: _palabras.length,
+                  aciertos: _aciertos,
+                ),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: _degradadoDictado,
+                                ),
+                                border: Border.all(
+                                  color: colorAmbarClaro,
+                                  width: 4,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _degradadoDictado.last
+                                        .withValues(alpha: 0.35),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  onTap: _reproducir,
+                                  customBorder: const CircleBorder(),
+                                  child: SizedBox(
+                                    width: 104,
+                                    height: 104,
+                                    child: Icon(
+                                      _reproduciendo
+                                          ? Icons.volume_up
+                                          : Icons.play_arrow,
+                                      color: Colors.white,
+                                      size: 54,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            _reproduciendo
+                                ? 'Escuchando…'
+                                : 'Toca para escuchar otra vez',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              color: colorTenue,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            '¿Cómo se escribe en purépecha?',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: colorTexto,
+                            ),
+                          ),
+                          if (_palabra.espanol.trim().isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              'Pista: significa «${_palabra.espanol}»',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                color: colorTenue,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 22),
+                          TextField(
+                            controller: _texto,
+                            focusNode: _foco,
+                            autofocus: true,
+                            enabled: _resultado == null,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) =>
+                                _resultado == null ? _revisar() : _siguiente(),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.bold,
+                              color: colorTexto,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Escribe la palabra',
+                              hintStyle: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.normal,
+                                color: colorTenue,
+                              ),
+                              filled: true,
+                              fillColor: _resultado == null
+                                  ? colorPanel
+                                  : _resultado!
+                                  ? _fondoCorrecta
+                                  : _fondoIncorrecta,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide:
+                                    const BorderSide(color: colorBorde),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: BorderSide(
+                                  color: _resultado == null
+                                      ? colorBorde
+                                      : _resultado!
+                                      ? colorAcento
+                                      : _colorIncorrecta,
+                                  width: _resultado == null ? 1 : 2,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: BorderSide(
+                                  color: _degradadoDictado.first,
+                                  width: 1.6,
+                                ),
+                              ),
+                              disabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                borderSide: BorderSide(
+                                  color: _resultado == true
+                                      ? colorAcento
+                                      : _colorIncorrecta,
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            height: 56,
+                            child: _resultado == null
+                                ? null
+                                : Text(
+                                    _resultado!
+                                        ? '¡Correcto! Se escribe: ${_palabra.purepecha}'
+                                        : 'Se escribe: ${_palabra.purepecha}',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.bold,
+                                      color: _resultado!
+                                          ? colorAcento
+                                          : _colorIncorrecta,
+                                    ),
+                                  ),
+                          ),
+                          if (_resultado == null)
+                            TextButton(
+                              onPressed: _rendirse,
+                              child: const Text(
+                                'No sé, ver respuesta',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  color: colorTenue,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 64,
+                  child: ElevatedButton(
+                    onPressed: _resultado == null ? _revisar : _siguiente,
+                    child: Text(
+                      _resultado == null
+                          ? 'Revisar'
+                          : _indice >= _palabras.length - 1
+                          ? 'Ver resultado'
+                          : 'Siguiente',
+                      style: const TextStyle(fontSize: 21),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

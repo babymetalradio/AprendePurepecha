@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -8,9 +9,10 @@ import 'contenido.dart';
 import 'cultura_datos.dart';
 import 'premios.dart';
 
-/// Favoritas, progreso de lectura y premios (puntos, racha diaria
-/// y logros), guardados en un JSON local (progreso.json, junto al
-/// contenido descargado).
+/// Favoritas, progreso de lectura, premios (puntos, racha diaria
+/// y logros) y práctica por palabra (aciertos, fallos y última vez
+/// practicada, para el repaso inteligente de la Fase 5), guardados
+/// en un JSON local (progreso.json, junto al contenido descargado).
 ///
 /// Una palabra cuenta como "vista" cuando se abre su tarjeta.
 /// Ver una tarjeta nueva, terminar una ronda de ejercicios o
@@ -33,6 +35,10 @@ class Progreso extends ChangeNotifier {
   int _rondas = 0;
   int _rondasPerfectas = 0;
   bool _cargado = false;
+
+  /// Práctica por palabra: clave -> {a: aciertos, f: fallos,
+  /// u: última vez practicada en milisegundos desde epoch}.
+  final Map<String, ({int aciertos, int fallos, int ultima})> _practica = {};
 
   /// Lecciones del contenido, para evaluar logros de totales.
   /// La pantalla principal las registra al abrir.
@@ -93,6 +99,18 @@ class Progreso extends ChangeNotifier {
           _ultimoDia = datos['ultimoDia'] as String?;
           _rondas = (datos['rondas'] as num?)?.toInt() ?? 0;
           _rondasPerfectas = (datos['rondasPerfectas'] as num?)?.toInt() ?? 0;
+          final practica = datos['practica'];
+          if (practica is Map<String, dynamic>) {
+            practica.forEach((clave, valor) {
+              if (valor is Map) {
+                _practica[clave] = (
+                  aciertos: (valor['a'] as num?)?.toInt() ?? 0,
+                  fallos: (valor['f'] as num?)?.toInt() ?? 0,
+                  ultima: (valor['u'] as num?)?.toInt() ?? 0,
+                );
+              }
+            });
+          }
         }
       }
     } catch (_) {
@@ -116,6 +134,14 @@ class Progreso extends ChangeNotifier {
           'temasCultura': _temasCultura.toList(),
           'rondas': _rondas,
           'rondasPerfectas': _rondasPerfectas,
+          'practica': {
+            for (final e in _practica.entries)
+              e.key: {
+                'a': e.value.aciertos,
+                'f': e.value.fallos,
+                'u': e.value.ultima,
+              },
+          },
         }),
       );
     } catch (_) {
@@ -254,5 +280,102 @@ class Progreso extends ChangeNotifier {
       }
     }
     return resultado;
+  }
+
+  // --- Repaso inteligente (Fase 5) ---
+
+  /// Registra el resultado de practicar una palabra en un ejercicio
+  /// (quiz, escucha, emparejar o dictado) y lo guarda.
+  Future<void> registrarResultado(String clave, {required bool acierto}) async {
+    final antes = _practica[clave];
+    _practica[clave] = (
+      aciertos: (antes?.aciertos ?? 0) + (acierto ? 1 : 0),
+      fallos: (antes?.fallos ?? 0) + (acierto ? 0 : 1),
+      ultima: DateTime.now().millisecondsSinceEpoch,
+    );
+    await _guardar();
+  }
+
+  /// true si la palabra ya se practicó en algún ejercicio.
+  bool fuePracticada(String clave) => _practica.containsKey(clave);
+
+  /// Peso de una palabra para el repaso: entre más alto, más
+  /// probabilidad de salir en la siguiente ronda. Suben las que
+  /// más se fallan y las que llevan días sin practicarse; bajan
+  /// las dominadas. Las nuevas pesan más que el promedio para
+  /// que siempre entren palabras nuevas a la mezcla.
+  double pesoRepaso(String clave) {
+    final p = _practica[clave];
+    if (p == null) return 2.2;
+    final dias = (DateTime.now().millisecondsSinceEpoch - p.ultima) /
+        Duration.millisecondsPerDay;
+    var peso = 1.0 + p.fallos * 1.6 - p.aciertos * 0.35;
+    if (p.fallos > p.aciertos) peso += 1.5;
+    peso += min(dias, 21) * 0.12;
+    return peso.clamp(0.2, 12.0);
+  }
+
+  /// Elige [cantidad] palabras del [pool] sin repetir, con
+  /// probabilidad proporcional a su peso de repaso.
+  List<Palabra> elegirPonderado(
+    List<Palabra> pool,
+    int cantidad,
+    Random azar,
+  ) {
+    final candidatos = [...pool];
+    final elegidas = <Palabra>[];
+    while (candidatos.isNotEmpty && elegidas.length < cantidad) {
+      var total = 0.0;
+      for (final p in candidatos) {
+        total += pesoRepaso(p.clave);
+      }
+      var tiro = azar.nextDouble() * total;
+      var indice = candidatos.length - 1;
+      for (var i = 0; i < candidatos.length; i++) {
+        tiro -= pesoRepaso(candidatos[i].clave);
+        if (tiro <= 0) {
+          indice = i;
+          break;
+        }
+      }
+      elegidas.add(candidatos.removeAt(indice));
+    }
+    return elegidas;
+  }
+
+  /// Arma el Repaso de hoy: 10 palabras mezclando repaso (las que
+  /// se han fallado o llevan días sin practicarse) con palabras
+  /// nuevas, para mantener la racha sin pensar qué practicar.
+  List<Palabra> repasoDeHoy(List<Palabra> todas, Random azar) {
+    final pool = todas.where((p) => p.espanol.trim().isNotEmpty).toList();
+    if (pool.length <= 10) return elegirPonderado(pool, pool.length, azar);
+    final ahora = DateTime.now().millisecondsSinceEpoch;
+    bool esRepaso(Palabra p) {
+      final practica = _practica[p.clave];
+      if (practica == null) return false;
+      final dias =
+          (ahora - practica.ultima) / Duration.millisecondsPerDay;
+      return practica.fallos > 0 || dias >= 3;
+    }
+
+    final deRepaso = pool.where(esRepaso).toList();
+    final nuevas = pool.where((p) => !fuePracticada(p.clave)).toList();
+    final elegidas = <Palabra>[];
+    final claves = <String>{};
+    void agregar(List<Palabra> de, int cuantas) {
+      for (final p in elegirPonderado(de, cuantas, azar)) {
+        if (claves.add(p.clave)) elegidas.add(p);
+      }
+    }
+
+    agregar(deRepaso, 6);
+    agregar(nuevas, 3);
+    if (elegidas.length < 10) {
+      agregar(
+        pool.where((p) => !claves.contains(p.clave)).toList(),
+        10 - elegidas.length,
+      );
+    }
+    return elegidas..shuffle(azar);
   }
 }
