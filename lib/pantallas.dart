@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 import 'contenido.dart';
+import 'cultura.dart';
 import 'ejercicios.dart';
 import 'premios.dart';
 import 'progreso.dart';
@@ -130,7 +131,7 @@ class _PantallaDescargaState extends State<PantallaDescarga> {
 }
 
 /// Pantalla principal con barra de navegación:
-/// Inicio, Favoritos, Practicar y Progreso.
+/// Inicio, Favoritos, Practicar, Cultura y Progreso.
 class PantallaPrincipal extends StatefulWidget {
   final Map<String, dynamic> datos;
 
@@ -154,6 +155,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           PantallaInicio(datos: widget.datos),
           PantallaFavoritos(datos: widget.datos),
           PantallaPracticar(datos: widget.datos),
+          const PantallaCultura(),
           PantallaProgreso(datos: widget.datos),
         ],
       ),
@@ -175,6 +177,11 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             icon: Icon(Icons.school_outlined),
             selectedIcon: Icon(Icons.school),
             label: 'Practicar',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.auto_stories_outlined),
+            selectedIcon: Icon(Icons.auto_stories),
+            label: 'Cultura',
           ),
           NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),

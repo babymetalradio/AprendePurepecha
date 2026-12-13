@@ -20,7 +20,7 @@ class Logro {
   });
 }
 
-/// Los 15 logros de la app, en orden de dificultad.
+/// Los 17 logros de la app, en orden de dificultad.
 const catalogoLogros = <Logro>[
   Logro(
     clave: 'primera-palabra',
@@ -112,6 +112,18 @@ const catalogoLogros = <Logro>[
     descripcion: 'Guardaste 10 palabras favoritas',
     icono: Icons.favorite_border,
   ),
+  Logro(
+    clave: 'primer-tema-cultura',
+    titulo: 'Primer tema de cultura',
+    descripcion: 'Terminaste tu primer tema de cultura',
+    icono: Icons.auto_stories_outlined,
+  ),
+  Logro(
+    clave: 'todos-temas-cultura',
+    titulo: 'Todos los temas de cultura',
+    descripcion: 'Terminaste todos los temas de cultura',
+    icono: Icons.museum_outlined,
+  ),
 ];
 
 /// Los números con los que se evalúan los logros.
@@ -125,6 +137,8 @@ class Estadisticas {
   final int racha;
   final int rondas;
   final int rondasPerfectas;
+  final int temasCultura;
+  final int totalTemasCultura;
 
   const Estadisticas({
     required this.vistas,
@@ -136,6 +150,8 @@ class Estadisticas {
     required this.racha,
     required this.rondas,
     required this.rondasPerfectas,
+    required this.temasCultura,
+    required this.totalTemasCultura,
   });
 }
 
@@ -158,5 +174,8 @@ Set<String> logrosQueCorresponden(Estadisticas e) {
     if (e.racha >= 3) 'racha-3',
     if (e.racha >= 7) 'racha-7',
     if (e.favoritas >= 10) '10-favoritas',
+    if (e.temasCultura >= 1) 'primer-tema-cultura',
+    if (e.totalTemasCultura > 0 && e.temasCultura >= e.totalTemasCultura)
+      'todos-temas-cultura',
   };
 }

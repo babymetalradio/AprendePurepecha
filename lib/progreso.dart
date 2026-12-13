@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'contenido.dart';
+import 'cultura_datos.dart';
 import 'premios.dart';
 
 /// Favoritas, progreso de lectura y premios (puntos, racha diaria
@@ -12,11 +13,11 @@ import 'premios.dart';
 /// contenido descargado).
 ///
 /// Una palabra cuenta como "vista" cuando se abre su tarjeta.
-/// Ver una tarjeta nueva o terminar una ronda de ejercicios cuenta
-/// como actividad del día para la racha. Todo se guarda en el
-/// teléfono, sin cuentas ni internet. Los campos de premios tienen
-/// valores por defecto: un progreso.json de versiones anteriores
-/// (solo favoritas y vistas) sigue cargando igual.
+/// Ver una tarjeta nueva, terminar una ronda de ejercicios o
+/// terminar un tema de cultura cuenta como actividad del día
+/// para la racha. Todo se guarda en el teléfono, sin cuentas ni
+/// internet. Los campos nuevos tienen valores por defecto: un
+/// progreso.json de versiones anteriores sigue cargando igual.
 class Progreso extends ChangeNotifier {
   static final Progreso instancia = Progreso._();
 
@@ -25,6 +26,7 @@ class Progreso extends ChangeNotifier {
   final Set<String> _favoritas = {};
   final Set<String> _vistas = {};
   final Set<String> _logros = {};
+  final Set<String> _temasCultura = {};
   int _puntos = 0;
   int _racha = 0;
   String? _ultimoDia; // 'aaaa-mm-dd' del último día con actividad
@@ -42,8 +44,11 @@ class Progreso extends ChangeNotifier {
   int get rondasPerfectas => _rondasPerfectas;
   Set<String> get logros => Set.unmodifiable(_logros);
   int get logrosDesbloqueados => _logros.length;
+  int get temasCompletados => _temasCultura.length;
 
   bool tieneLogro(String clave) => _logros.contains(clave);
+
+  bool esTemaCompletado(String clave) => _temasCultura.contains(clave);
 
   /// Racha vigente: si el último día activo fue hoy o ayer, la
   /// racha sigue viva; si pasó más tiempo, ya se perdió (0).
@@ -80,6 +85,9 @@ class Progreso extends ChangeNotifier {
           _logros.addAll(
             ((datos['logros'] as List?) ?? []).whereType<String>(),
           );
+          _temasCultura.addAll(
+            ((datos['temasCultura'] as List?) ?? []).whereType<String>(),
+          );
           _puntos = (datos['puntos'] as num?)?.toInt() ?? 0;
           _racha = (datos['racha'] as num?)?.toInt() ?? 0;
           _ultimoDia = datos['ultimoDia'] as String?;
@@ -105,6 +113,7 @@ class Progreso extends ChangeNotifier {
           'racha': _racha,
           'ultimoDia': _ultimoDia,
           'logros': _logros.toList(),
+          'temasCultura': _temasCultura.toList(),
           'rondas': _rondas,
           'rondasPerfectas': _rondasPerfectas,
         }),
@@ -155,6 +164,8 @@ class Progreso extends ChangeNotifier {
       racha: rachaActual,
       rondas: _rondas,
       rondasPerfectas: _rondasPerfectas,
+      temasCultura: _temasCultura.length,
+      totalTemasCultura: temasCultura.length,
     );
     final nuevos = <Logro>[];
     for (final logro in catalogoLogros) {
@@ -177,6 +188,22 @@ class Progreso extends ChangeNotifier {
     _puntos += puntosGanados;
     _rondas++;
     if (perfecta) _rondasPerfectas++;
+    _registrarActividad();
+    final nuevos = _revisarLogros();
+    notifyListeners();
+    await _guardar();
+    return nuevos;
+  }
+
+  /// Termina el quiz de un tema de cultura: suma puntos, marca el
+  /// tema como completado y la actividad del día, y devuelve los
+  /// logros recién ganados para anunciarlos al final del quiz.
+  Future<List<Logro>> terminarTemaCultura({
+    required String clave,
+    required int puntosGanados,
+  }) async {
+    _puntos += puntosGanados;
+    _temasCultura.add(clave);
     _registrarActividad();
     final nuevos = _revisarLogros();
     notifyListeners();
