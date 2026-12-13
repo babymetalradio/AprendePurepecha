@@ -5,9 +5,11 @@ import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 import 'contenido.dart';
 import 'cultura.dart';
+import 'cultura_datos.dart';
 import 'ejercicios.dart';
 import 'frases_lecciones.dart';
 import 'premios.dart';
+import 'recordatorio.dart';
 import 'progreso.dart';
 import 'tarjeta.dart';
 import 'tema.dart';
@@ -1305,6 +1307,10 @@ class PantallaProgreso extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 24),
+                const _TarjetaEstadisticas(),
+                const SizedBox(height: 12),
+                const _TarjetaAjustes(),
+                const SizedBox(height: 24),
                 const Text(
                   'Logros',
                   style: TextStyle(
@@ -1552,6 +1558,7 @@ class PantallaBuscador extends StatefulWidget {
 class _PantallaBuscadorState extends State<PantallaBuscador> {
   String _consulta = '';
 
+  /// Sin acentos ni apóstrofos, para buscar como se oye.
   static String _normalizar(String texto) {
     var r = texto.toLowerCase();
     const mapa = {
@@ -1561,29 +1568,121 @@ class _PantallaBuscadorState extends State<PantallaBuscador> {
       'ó': 'o',
       'ú': 'u',
       'ü': 'u',
+      'ï': 'i',
       'ñ': 'n',
       "'": '',
+      '¡': '',
+      '!': '',
+      '¿': '',
+      '?': '',
     };
     mapa.forEach((k, v) => r = r.replaceAll(k, v));
     return r;
+  }
+
+  Widget _encabezadoGrupo(String titulo) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      child: Text(
+        titulo,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: colorTexto,
+        ),
+      ),
+    );
+  }
+
+  /// Fila simple de resultado (frases y temas de cultura).
+  Widget _filaSimple({
+    required IconData icono,
+    required String titulo,
+    required String subtitulo,
+    required VoidCallback alTocar,
+  }) {
+    return Container(
+      decoration: decoracionTarjeta(radio: 18),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: alTocar,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Icon(icono, color: colorAcento, size: 28),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        titulo,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: colorTexto,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitulo,
+                        style: const TextStyle(fontSize: 15, color: colorTenue),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: colorTenue),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final lecciones = leccionesDesdeDatos(widget.datos);
     final consulta = _normalizar(_consulta.trim());
-    final resultados = <({Leccion leccion, int indice})>[];
+    final palabras = <({Leccion leccion, int indice})>[];
+    final frases = <({Leccion leccion, FraseLeccion frase})>[];
+    final temas = <TemaCultura>[];
     if (consulta.isNotEmpty) {
       for (final leccion in lecciones) {
         for (var i = 0; i < leccion.palabras.length; i++) {
           final p = leccion.palabras[i];
           if (_normalizar(p.purepecha).contains(consulta) ||
               _normalizar(p.espanol).contains(consulta)) {
-            resultados.add((leccion: leccion, indice: i));
+            palabras.add((leccion: leccion, indice: i));
+          }
+        }
+        final deLeccion = frasesPorLeccion[leccion.id];
+        if (deLeccion != null) {
+          for (final frase in deLeccion.frases) {
+            if (_normalizar(frase.purepecha).contains(consulta) ||
+                _normalizar(frase.espanol).contains(consulta)) {
+              frases.add((leccion: leccion, frase: frase));
+            }
           }
         }
       }
+      for (final tema in temasCultura) {
+        final coincide =
+            _normalizar(tema.titulo).contains(consulta) ||
+            _normalizar(tema.subtitulo).contains(consulta) ||
+            tema.frases.any(
+              (f) =>
+                  _normalizar(f.purepecha).contains(consulta) ||
+                  _normalizar(f.espanol).contains(consulta),
+            );
+        if (coincide) temas.add(tema);
+      }
     }
+    final sinResultados = palabras.isEmpty && frases.isEmpty && temas.isEmpty;
     return Scaffold(
       backgroundColor: colorFondo,
       body: SafeArea(
@@ -1617,7 +1716,7 @@ class _PantallaBuscadorState extends State<PantallaBuscador> {
                       onChanged: (v) => setState(() => _consulta = v),
                       style: const TextStyle(fontSize: 19, color: colorTexto),
                       decoration: InputDecoration(
-                        hintText: 'Busca en purépecha o español',
+                        hintText: 'Palabras, frases y cultura',
                         hintStyle: const TextStyle(
                           fontSize: 17,
                           color: colorTenue,
@@ -1650,12 +1749,12 @@ class _PantallaBuscadorState extends State<PantallaBuscador> {
                 child: consulta.isEmpty
                     ? const Center(
                         child: Text(
-                          'Escribe una palabra para buscarla\nen las 10 lecciones.',
+                          'Busca en palabras, frases\ny temas de cultura, sin acentos.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 18, color: colorTenue),
                         ),
                       )
-                    : resultados.isEmpty
+                    : sinResultados
                     ? Center(
                         child: Text(
                           'Nada con «$_consulta».',
@@ -1666,27 +1765,72 @@ class _PantallaBuscadorState extends State<PantallaBuscador> {
                           ),
                         ),
                       )
-                    : ListView.separated(
-                        itemCount: resultados.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, i) {
-                          final r = resultados[i];
-                          return FilaPalabra(
-                            palabra: r.leccion.palabras[r.indice],
-                            subtitulo:
-                                'Lección ${r.leccion.id} · ${r.leccion.nombre}',
-                            alTocar: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => PantallaTarjetas(
-                                    leccion: r.leccion,
-                                    indiceInicial: r.indice,
-                                  ),
-                                ),
-                              );
-                            },
-                          );
-                        },
+                    : ListView(
+                        children: [
+                          if (palabras.isNotEmpty) ...[
+                            _encabezadoGrupo('Palabras'),
+                            const SizedBox(height: 8),
+                            for (final r in palabras) ...[
+                              FilaPalabra(
+                                palabra: r.leccion.palabras[r.indice],
+                                subtitulo:
+                                    'Lección ${r.leccion.id} · ${r.leccion.nombre}',
+                                alTocar: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => PantallaTarjetas(
+                                        leccion: r.leccion,
+                                        indiceInicial: r.indice,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          ],
+                          if (frases.isNotEmpty) ...[
+                            _encabezadoGrupo('Frases'),
+                            const SizedBox(height: 8),
+                            for (final r in frases) ...[
+                              _filaSimple(
+                                icono: Icons.chat_bubble_outline,
+                                titulo: r.frase.purepecha,
+                                subtitulo:
+                                    '${r.frase.espanol} · Lección ${r.leccion.id} · ${r.leccion.nombre}',
+                                alTocar: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          PantallaLeccion(leccion: r.leccion),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          ],
+                          if (temas.isNotEmpty) ...[
+                            _encabezadoGrupo('Cultura'),
+                            const SizedBox(height: 8),
+                            for (final tema in temas) ...[
+                              _filaSimple(
+                                icono: tema.icono,
+                                titulo: tema.titulo,
+                                subtitulo: tema.subtitulo,
+                                alTocar: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          PantallaLecturaCultura(tema: tema),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          ],
+                        ],
                       ),
               ),
             ],
@@ -1716,7 +1860,6 @@ class _TarjetaContenidoState extends State<_TarjetaContenido> {
   String? _versionNueva;
   bool _buscando = false;
   bool _actualizando = false;
-  bool _actualizadoEnSesion = false;
   double? _progreso;
   String _mensaje = '';
 
@@ -1770,9 +1913,11 @@ class _TarjetaContenidoState extends State<_TarjetaContenido> {
         },
       );
       if (!mounted) return;
+      // Bandera global: sobrevive al cambio de pestaña y a la
+      // reconstrucción con los datos nuevos de alActualizarContenido.
+      contenidoActualizadoEnSesion.value = true;
       setState(() {
         _actualizando = false;
-        _actualizadoEnSesion = true;
         _versionNueva = null;
         _mensaje = '¡Listo! Contenido actualizado. 🎉';
       });
@@ -1857,32 +2002,329 @@ class _TarjetaContenidoState extends State<_TarjetaContenido> {
               ),
             ),
           ),
-          if (_actualizadoEnSesion) ...[
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 52,
-              child: OutlinedButton.icon(
-                onPressed: () => reinicioApp.value++,
-                icon: const Icon(Icons.restart_alt),
-                label: const Text(
-                  'Reiniciar la app',
-                  style: TextStyle(fontSize: 18),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: colorAcento,
-                  side: const BorderSide(color: colorAcento, width: 1.6),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
+          ValueListenableBuilder<bool>(
+            valueListenable: contenidoActualizadoEnSesion,
+            builder: (context, actualizado, _) {
+              if (!actualizado) return const SizedBox.shrink();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        contenidoActualizadoEnSesion.value = false;
+                        reinicioApp.value++;
+                      },
+                      icon: const Icon(Icons.restart_alt),
+                      label: const Text(
+                        'Reiniciar la app',
+                        style: TextStyle(fontSize: 18),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colorAcento,
+                        side: const BorderSide(color: colorAcento, width: 1.6),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(16)),
+                        ),
+                      ),
+                    ),
                   ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Reinicia para cargar el contenido nuevo sin cerrar la app.',
+                    style: TextStyle(fontSize: 14, color: colorTenue),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Estadísticas de la semana (Fase 7): gráfica de barras con los
+/// puntos de cada día y totales de práctica.
+class _TarjetaEstadisticas extends StatelessWidget {
+  const _TarjetaEstadisticas();
+
+  @override
+  Widget build(BuildContext context) {
+    final progreso = Progreso.instancia;
+    final semana = progreso.actividadSemana;
+    final maximo = semana.fold<int>(0, (m, d) => d.puntos > m ? d.puntos : m);
+    const letrasDia = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    final precision = progreso.precisionPractica;
+    return Container(
+      decoration: decoracionTarjeta(),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Tu semana',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: colorTexto,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Puntos por día, últimos 7 días',
+            style: TextStyle(fontSize: 14, color: colorTenue),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 110,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final dia in semana)
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          dia.puntos > 0 ? '${dia.puntos}' : '',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: colorTenue,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          width: 26,
+                          height: maximo == 0
+                              ? 6
+                              : 6 + 64 * (dia.puntos / maximo),
+                          decoration: BoxDecoration(
+                            color: dia.puntos > 0 ? colorAmbar : colorTrack,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          letrasDia[dia.dia.weekday - 1],
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight:
+                                dia.dia.day == DateTime.now().day &&
+                                    dia.dia.month == DateTime.now().month
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: colorTexto,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _DatoEstadistica(
+                  numero: '${progreso.rondasJugadas}',
+                  etiqueta: 'rondas jugadas',
                 ),
               ),
+              Expanded(
+                child: _DatoEstadistica(
+                  numero: precision == null
+                      ? '—'
+                      : '${(precision * 100).round()}%',
+                  etiqueta: 'precisión',
+                ),
+              ),
+              Expanded(
+                child: _DatoEstadistica(
+                  numero: '${progreso.mejorRacha}',
+                  etiqueta: 'mejor racha 🔥',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DatoEstadistica extends StatelessWidget {
+  final String numero;
+  final String etiqueta;
+
+  const _DatoEstadistica({required this.numero, required this.etiqueta});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          numero,
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            color: colorTexto,
+          ),
+        ),
+        Text(
+          etiqueta,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 13, color: colorTenue),
+        ),
+      ],
+    );
+  }
+}
+
+/// Ajustes (Fase 7): recordatorio diario de racha con hora
+/// elegible y sonidos de celebración.
+class _TarjetaAjustes extends StatelessWidget {
+  const _TarjetaAjustes();
+
+  String _horaTexto(int hora, int minuto) {
+    final h12 = hora % 12 == 0 ? 12 : hora % 12;
+    final sufijo = hora < 12 ? 'a. m.' : 'p. m.';
+    return '$h12:${minuto.toString().padLeft(2, '0')} $sufijo';
+  }
+
+  Future<void> _cambiarRecordatorio(BuildContext context, bool valor) async {
+    if (valor) {
+      final concedido = await Recordatorio.pedirPermiso();
+      if (!concedido) {
+        if (context.mounted) {
+          showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              backgroundColor: colorPanel,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Text(
+                'Sin permiso de notificaciones',
+                style: TextStyle(color: colorTexto),
+              ),
+              content: const Text(
+                'Para avisarte de tu racha, la app necesita permiso '
+                'de notificaciones. Puedes darlo en Ajustes del '
+                'teléfono → Aplicaciones → Aprende Purépecha → '
+                'Notificaciones, y luego encenderlo aquí.',
+                style: TextStyle(fontSize: 16, color: colorTenue),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text(
+                    'Va',
+                    style: TextStyle(fontSize: 17, color: colorAcento),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            const Text(
-              'Reinicia para cargar el contenido nuevo sin cerrar la app.',
+          );
+        }
+        return;
+      }
+    }
+    await Progreso.instancia.guardarAjustes(recordatorioActivo: valor);
+    await Recordatorio.reprogramar();
+  }
+
+  Future<void> _elegirHora(BuildContext context) async {
+    final progreso = Progreso.instancia;
+    final elegida = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: progreso.recordatorioHora,
+        minute: progreso.recordatorioMinuto,
+      ),
+      helpText: 'Hora del recordatorio',
+    );
+    if (elegida == null) return;
+    await progreso.guardarAjustes(
+      recordatorioHora: elegida.hour,
+      recordatorioMinuto: elegida.minute,
+    );
+    await Recordatorio.reprogramar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final progreso = Progreso.instancia;
+    return Container(
+      decoration: decoracionTarjeta(),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 10, bottom: 2),
+            child: Text(
+              'Ajustes',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: colorTexto,
+              ),
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            activeThumbColor: colorAcento,
+            title: const Text(
+              'Recordatorio de racha 🔥',
+              style: TextStyle(fontSize: 17, color: colorTexto),
+            ),
+            subtitle: const Text(
+              'Te avisa si ese día aún no practicas',
               style: TextStyle(fontSize: 14, color: colorTenue),
             ),
-          ],
+            value: progreso.recordatorioActivo,
+            onChanged: (v) => _cambiarRecordatorio(context, v),
+          ),
+          if (progreso.recordatorioActivo)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.schedule, color: colorAcento),
+              title: const Text(
+                'Hora del aviso',
+                style: TextStyle(fontSize: 17, color: colorTexto),
+              ),
+              trailing: Text(
+                _horaTexto(
+                  progreso.recordatorioHora,
+                  progreso.recordatorioMinuto,
+                ),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: colorAcento,
+                ),
+              ),
+              onTap: () => _elegirHora(context),
+            ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            activeThumbColor: colorAcento,
+            title: const Text(
+              'Sonidos de celebración',
+              style: TextStyle(fontSize: 17, color: colorTexto),
+            ),
+            subtitle: const Text(
+              'Al acertar, fallar y desbloquear logros',
+              style: TextStyle(fontSize: 14, color: colorTenue),
+            ),
+            value: progreso.sonidosActivos,
+            onChanged: (v) => progreso.guardarAjustes(sonidosActivos: v),
+          ),
         ],
       ),
     );

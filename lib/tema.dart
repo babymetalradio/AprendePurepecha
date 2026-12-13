@@ -43,6 +43,13 @@ const coloresLeccion = <Color>[
 /// el botón "Reiniciar la app" tras actualizar el contenido.
 final reinicioApp = ValueNotifier<int>(0);
 
+/// Bandera de sesión: true cuando el contenido se actualizó con
+/// éxito y todavía no se reinicia la app. Vive fuera de los
+/// widgets para que el botón "Reiniciar la app" no desaparezca
+/// al cambiar de pestaña ni al reconstruirse la pantalla de
+/// Progreso con los datos nuevos.
+final contenidoActualizadoEnSesion = ValueNotifier<bool>(false);
+
 Color colorDeLeccion(int indice) =>
     coloresLeccion[indice % coloresLeccion.length];
 

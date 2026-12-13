@@ -6,10 +6,15 @@ import 'contenido.dart';
 import 'pantallas.dart';
 import 'tema.dart';
 import 'progreso.dart';
+import 'recordatorio.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // Recordatorio de racha (Fase 7): al haber actividad se
+  // reprograma para mañana; al abrir, se revisa el de hoy.
+  Progreso.alRegistrarActividad = () => Recordatorio.reprogramar();
+  Progreso.instancia.cargar().then((_) => Recordatorio.reprogramar());
   runApp(const AprendePurepechaApp());
 }
 

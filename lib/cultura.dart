@@ -1,6 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
+import 'celebracion.dart';
 import 'contenido.dart';
 import 'cultura_datos.dart';
 import 'premios.dart';
@@ -550,6 +551,11 @@ class _PantallaQuizCulturaState extends State<PantallaQuizCultura> {
 
   void _responder(int opcion) {
     if (_elegida != null) return;
+    if (opcion == _pregunta.correcta) {
+      Sonidos.acierto();
+    } else {
+      Sonidos.fallo();
+    }
     setState(() {
       _elegida = opcion;
       if (opcion == _pregunta.correcta) _aciertos++;
@@ -831,7 +837,7 @@ class _BotonOpcionCultura extends StatelessWidget {
 
 /// Fin del quiz de cultura: el viejito bailando, el resultado,
 /// los puntos ganados y los logros nuevos si hubo.
-class _FinQuiz extends StatelessWidget {
+class _FinQuiz extends StatefulWidget {
   final TemaCultura tema;
   final int aciertos;
   final int total;
@@ -848,167 +854,196 @@ class _FinQuiz extends StatelessWidget {
     required this.alRepetir,
   });
 
+  @override
+  State<_FinQuiz> createState() => _FinQuizState();
+}
+
+class _FinQuizState extends State<_FinQuiz> {
+  @override
+  void initState() {
+    super.initState();
+    // Celebración al completar el tema (Fase 7).
+    Sonidos.logro();
+  }
+
   String get _mensaje {
-    if (aciertos == total) return '¡Perfecto! El viejito está orgulloso.';
-    if (aciertos >= total * 0.6) return '¡Muy bien!';
-    if (aciertos >= total * 0.4) return 'Vas bien, sigue leyendo.';
+    if (widget.aciertos == widget.total) {
+      return '¡Perfecto! El viejito está orgulloso.';
+    }
+    if (widget.aciertos >= widget.total * 0.6) return '¡Muy bien!';
+    if (widget.aciertos >= widget.total * 0.4) {
+      return 'Vas bien, sigue leyendo.';
+    }
     return 'Vuelve a leer el tema y lo intentas otra vez.';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: _fondoDato,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colorAmbarClaro, width: 2),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: colorSombra,
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.all(18),
-                child: const ViejitoBailando(alto: 170),
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              '¡Tema completado!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-                color: colorTexto,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Acertaste $aciertos de $total',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 21, color: colorAcento),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _mensaje,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, color: colorTenue),
-            ),
-            const SizedBox(height: 14),
-            Center(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: _fondoDato,
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: colorAmbar),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.toll, color: _textoDato, size: 24),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        '+$puntosGanados puntos · Total: ${Progreso.instancia.puntos}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
-                          color: colorTexto,
+    final aciertos = widget.aciertos;
+    final total = widget.total;
+    final puntosGanados = widget.puntosGanados;
+    final logrosNuevos = widget.logrosNuevos;
+    final alRepetir = widget.alRepetir;
+    return Stack(
+      children: [
+        const Positioned.fill(child: Confeti()),
+        Center(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: _fondoDato,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colorAmbarClaro, width: 2),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: colorSombra,
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-            ),
-            for (final logro in logrosNuevos) ...[
-              const SizedBox(height: 12),
-              Container(
-                decoration: BoxDecoration(
-                  color: _fondoDato,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: colorAmbar, width: 1.5),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: colorSombra,
-                      blurRadius: 10,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(logro.icono, color: _textoDato, size: 28),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        '¡Logro nuevo! ${logro.titulo}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                          color: colorTexto,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 28),
-            SizedBox(
-              height: 64,
-              child: ElevatedButton(
-                onPressed: alRepetir,
-                child: const Text(
-                  'Repetir el quiz',
-                  style: TextStyle(fontSize: 21),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 56,
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colorPanel,
-                  foregroundColor: colorTexto,
-                  elevation: 2,
-                  shadowColor: colorSombra,
-                  side: const BorderSide(color: colorBorde),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    padding: const EdgeInsets.all(18),
+                    child: const ViejitoBailando(alto: 170),
                   ),
                 ),
-                child: const Text(
-                  'Volver a la lectura',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                const SizedBox(height: 20),
+                const Text(
+                  '¡Tema completado!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: colorTexto,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 8),
+                Text(
+                  'Acertaste $aciertos de $total',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 21, color: colorAcento),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _mensaje,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 16, color: colorTenue),
+                ),
+                const SizedBox(height: 14),
+                Center(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: _fondoDato,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: colorAmbar),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.toll, color: _textoDato, size: 24),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '+$puntosGanados puntos · Total: ${Progreso.instancia.puntos}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              color: colorTexto,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                for (final logro in logrosNuevos) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: _fondoDato,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: colorAmbar, width: 1.5),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: colorSombra,
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(logro.icono, color: _textoDato, size: 28),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            '¡Logro nuevo! ${logro.titulo}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                              color: colorTexto,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 28),
+                SizedBox(
+                  height: 64,
+                  child: ElevatedButton(
+                    onPressed: alRepetir,
+                    child: const Text(
+                      'Repetir el quiz',
+                      style: TextStyle(fontSize: 21),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colorPanel,
+                      foregroundColor: colorTexto,
+                      elevation: 2,
+                      shadowColor: colorSombra,
+                      side: const BorderSide(color: colorBorde),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    child: const Text(
+                      'Volver a la lectura',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

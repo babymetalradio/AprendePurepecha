@@ -36,6 +36,23 @@ class Progreso extends ChangeNotifier {
   int _rondasPerfectas = 0;
   bool _cargado = false;
 
+  /// Actividad por día (Fase 7): 'aaaa-mm-dd' -> puntos y rondas
+  /// de ese día, para la gráfica semanal de Progreso.
+  final Map<String, ({int puntos, int rondas})> _actividadDiaria = {};
+
+  /// Mejor racha histórica (Fase 7).
+  int _mejorRacha = 0;
+
+  /// Ajustes (Fase 7): recordatorio de racha y sonidos.
+  bool _recordatorioActivo = false;
+  int _recordatorioHora = 19;
+  int _recordatorioMinuto = 0;
+  bool _sonidosActivos = true;
+
+  /// Aviso para reprogramar el recordatorio cuando hay actividad
+  /// (lo conecta main.dart; así progreso no depende del plugin).
+  static void Function()? alRegistrarActividad;
+
   /// Práctica por palabra: clave -> {a: aciertos, f: fallos,
   /// u: última vez practicada en milisegundos desde epoch}.
   final Map<String, ({int aciertos, int fallos, int ultima})> _practica = {};
@@ -45,6 +62,45 @@ class Progreso extends ChangeNotifier {
   List<Leccion> _lecciones = [];
 
   bool get cargado => _cargado;
+  bool get recordatorioActivo => _recordatorioActivo;
+  int get recordatorioHora => _recordatorioHora;
+  int get recordatorioMinuto => _recordatorioMinuto;
+  bool get sonidosActivos => _sonidosActivos;
+  int get mejorRacha => _mejorRacha > rachaActual ? _mejorRacha : rachaActual;
+
+  /// true si hoy ya hubo actividad (para el recordatorio).
+  bool get practicoHoy => _ultimoDia == _fecha(DateTime.now());
+
+  /// Precisión de práctica: aciertos entre intentos registrados
+  /// en ejercicios. null si aún no hay datos.
+  double? get precisionPractica {
+    var aciertos = 0;
+    var intentos = 0;
+    for (final p in _practica.values) {
+      aciertos += p.aciertos;
+      intentos += p.aciertos + p.fallos;
+    }
+    return intentos == 0 ? null : aciertos / intentos;
+  }
+
+  /// Actividad de los últimos 7 días (hoy al final), para la
+  /// gráfica semanal. Días sin registro van en cero.
+  List<({DateTime dia, int puntos, int rondas})> get actividadSemana {
+    final hoy = DateTime.now();
+    return [
+      for (var i = 6; i >= 0; i--)
+        () {
+          final dia = DateTime(hoy.year, hoy.month, hoy.day - i);
+          final registro = _actividadDiaria[_fecha(dia)];
+          return (
+            dia: dia,
+            puntos: registro?.puntos ?? 0,
+            rondas: registro?.rondas ?? 0,
+          );
+        }(),
+    ];
+  }
+
   int get puntos => _puntos;
   int get rondasJugadas => _rondas;
   int get rondasPerfectas => _rondasPerfectas;
@@ -99,6 +155,27 @@ class Progreso extends ChangeNotifier {
           _ultimoDia = datos['ultimoDia'] as String?;
           _rondas = (datos['rondas'] as num?)?.toInt() ?? 0;
           _rondasPerfectas = (datos['rondasPerfectas'] as num?)?.toInt() ?? 0;
+          _mejorRacha = (datos['mejorRacha'] as num?)?.toInt() ?? 0;
+          final actividad = datos['actividadDiaria'];
+          if (actividad is Map<String, dynamic>) {
+            actividad.forEach((fecha, valor) {
+              if (valor is Map) {
+                _actividadDiaria[fecha] = (
+                  puntos: (valor['p'] as num?)?.toInt() ?? 0,
+                  rondas: (valor['r'] as num?)?.toInt() ?? 0,
+                );
+              }
+            });
+          }
+          final ajustes = datos['ajustes'];
+          if (ajustes is Map) {
+            _recordatorioActivo = ajustes['recordatorio'] == true;
+            _recordatorioHora =
+                (ajustes['recordatorioHora'] as num?)?.toInt() ?? 19;
+            _recordatorioMinuto =
+                (ajustes['recordatorioMinuto'] as num?)?.toInt() ?? 0;
+            _sonidosActivos = ajustes['sonidos'] != false;
+          }
           final practica = datos['practica'];
           if (practica is Map<String, dynamic>) {
             practica.forEach((clave, valor) {
@@ -134,6 +211,17 @@ class Progreso extends ChangeNotifier {
           'temasCultura': _temasCultura.toList(),
           'rondas': _rondas,
           'rondasPerfectas': _rondasPerfectas,
+          'mejorRacha': _mejorRacha,
+          'actividadDiaria': {
+            for (final e in _actividadDiaria.entries)
+              e.key: {'p': e.value.puntos, 'r': e.value.rondas},
+          },
+          'ajustes': {
+            'recordatorio': _recordatorioActivo,
+            'recordatorioHora': _recordatorioHora,
+            'recordatorioMinuto': _recordatorioMinuto,
+            'sonidos': _sonidosActivos,
+          },
           'practica': {
             for (final e in _practica.entries)
               e.key: {
@@ -168,21 +256,59 @@ class Progreso extends ChangeNotifier {
   /// la racha crece; si se saltó un día, vuelve a 1.
   void _registrarActividad() {
     final hoy = _fecha(DateTime.now());
-    if (_ultimoDia == hoy) return;
-    final ayer = _fecha(DateTime.now().subtract(const Duration(days: 1)));
-    _racha = _ultimoDia == ayer ? _racha + 1 : 1;
-    _ultimoDia = hoy;
+    if (_ultimoDia != hoy) {
+      final ayer = _fecha(DateTime.now().subtract(const Duration(days: 1)));
+      _racha = _ultimoDia == ayer ? _racha + 1 : 1;
+      _ultimoDia = hoy;
+      if (_racha > _mejorRacha) _mejorRacha = _racha;
+    }
+    // El recordatorio de hoy ya no hace falta: se reprograma.
+    alRegistrarActividad?.call();
+  }
+
+  /// Suma puntos (y rondas) a la actividad de hoy para la gráfica.
+  void _sumarActividadHoy({required int puntos, int rondas = 0}) {
+    final hoy = _fecha(DateTime.now());
+    final antes = _actividadDiaria[hoy];
+    _actividadDiaria[hoy] = (
+      puntos: (antes?.puntos ?? 0) + puntos,
+      rondas: (antes?.rondas ?? 0) + rondas,
+    );
+    // Solo se guardan los últimos 60 días; la gráfica usa 7.
+    if (_actividadDiaria.length > 60) {
+      final fechas = _actividadDiaria.keys.toList()..sort();
+      for (final fecha in fechas.take(_actividadDiaria.length - 60)) {
+        _actividadDiaria.remove(fecha);
+      }
+    }
+  }
+
+  /// Guarda los ajustes de recordatorio y sonidos (Fase 7).
+  Future<void> guardarAjustes({
+    bool? recordatorioActivo,
+    int? recordatorioHora,
+    int? recordatorioMinuto,
+    bool? sonidosActivos,
+  }) async {
+    if (recordatorioActivo != null) _recordatorioActivo = recordatorioActivo;
+    if (recordatorioHora != null) _recordatorioHora = recordatorioHora;
+    if (recordatorioMinuto != null) _recordatorioMinuto = recordatorioMinuto;
+    if (sonidosActivos != null) _sonidosActivos = sonidosActivos;
+    notifyListeners();
+    await _guardar();
   }
 
   /// Desbloquea los logros que ya corresponden y devuelve los nuevos.
   List<Logro> _revisarLogros() {
     final estadisticas = Estadisticas(
       vistas: _lecciones.isEmpty ? _vistas.length : totalVistas(_lecciones),
-      totalPalabras:
-          _lecciones.fold(0, (suma, l) => suma + l.palabras.length),
+      totalPalabras: _lecciones.fold(0, (suma, l) => suma + l.palabras.length),
       leccionesCompletas: _lecciones
-          .where((l) =>
-              l.palabras.isNotEmpty && vistasEnLeccion(l) == l.palabras.length)
+          .where(
+            (l) =>
+                l.palabras.isNotEmpty &&
+                vistasEnLeccion(l) == l.palabras.length,
+          )
           .length,
       totalLecciones: _lecciones.length,
       favoritas: _favoritas.length,
@@ -214,6 +340,7 @@ class Progreso extends ChangeNotifier {
     _puntos += puntosGanados;
     _rondas++;
     if (perfecta) _rondasPerfectas++;
+    _sumarActividadHoy(puntos: puntosGanados, rondas: 1);
     _registrarActividad();
     final nuevos = _revisarLogros();
     notifyListeners();
@@ -230,6 +357,7 @@ class Progreso extends ChangeNotifier {
   }) async {
     _puntos += puntosGanados;
     _temasCultura.add(clave);
+    _sumarActividadHoy(puntos: puntosGanados);
     _registrarActividad();
     final nuevos = _revisarLogros();
     notifyListeners();
@@ -307,7 +435,8 @@ class Progreso extends ChangeNotifier {
   double pesoRepaso(String clave) {
     final p = _practica[clave];
     if (p == null) return 2.2;
-    final dias = (DateTime.now().millisecondsSinceEpoch - p.ultima) /
+    final dias =
+        (DateTime.now().millisecondsSinceEpoch - p.ultima) /
         Duration.millisecondsPerDay;
     var peso = 1.0 + p.fallos * 1.6 - p.aciertos * 0.35;
     if (p.fallos > p.aciertos) peso += 1.5;
@@ -317,11 +446,7 @@ class Progreso extends ChangeNotifier {
 
   /// Elige [cantidad] palabras del [pool] sin repetir, con
   /// probabilidad proporcional a su peso de repaso.
-  List<Palabra> elegirPonderado(
-    List<Palabra> pool,
-    int cantidad,
-    Random azar,
-  ) {
+  List<Palabra> elegirPonderado(List<Palabra> pool, int cantidad, Random azar) {
     final candidatos = [...pool];
     final elegidas = <Palabra>[];
     while (candidatos.isNotEmpty && elegidas.length < cantidad) {
@@ -353,8 +478,7 @@ class Progreso extends ChangeNotifier {
     bool esRepaso(Palabra p) {
       final practica = _practica[p.clave];
       if (practica == null) return false;
-      final dias =
-          (ahora - practica.ultima) / Duration.millisecondsPerDay;
+      final dias = (ahora - practica.ultima) / Duration.millisecondsPerDay;
       return practica.fallos > 0 || dias >= 3;
     }
 

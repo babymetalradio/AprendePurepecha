@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
+import 'celebracion.dart';
 import 'contenido.dart';
 import 'premios.dart';
 import 'progreso.dart';
@@ -424,8 +425,8 @@ List<String> _distractores({
     todas,
   ];
   for (final grupo in grupos) {
-    final candidatos =
-        grupo.where((p) => p.clave != correcta.clave).toList()..shuffle(azar);
+    final candidatos = grupo.where((p) => p.clave != correcta.clave).toList()
+      ..shuffle(azar);
     for (final p in candidatos) {
       final texto = textoDe(p);
       if (texto.trim().isEmpty) continue;
@@ -728,7 +729,7 @@ class _ImagenPalabraState extends State<_ImagenPalabra> {
 
 /// Fin de ronda: el viejito bailando, el resultado, los puntos
 /// ganados, los logros nuevos si hubo, y qué sigue.
-class _FinRonda extends StatelessWidget {
+class _FinRonda extends StatefulWidget {
   final String detalle;
   final String mensaje;
   final int puntosGanados;
@@ -744,140 +745,165 @@ class _FinRonda extends StatelessWidget {
   });
 
   @override
+  State<_FinRonda> createState() => _FinRondaState();
+}
+
+class _FinRondaState extends State<_FinRonda> {
+  @override
+  void initState() {
+    super.initState();
+    // Celebración al terminar la ronda (Fase 7).
+    Sonidos.logro();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Center(child: ViejitoBailando(alto: 170)),
-            const SizedBox(height: 20),
-            const Text(
-              '¡Ronda terminada!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: colorTexto,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              detalle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: colorAcento,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              mensaje,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, color: colorTenue),
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: _fondoLogro,
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: colorAmbarClaro),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.toll, color: colorAmbar, size: 28),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        '+$puntosGanados puntos · Total: '
-                        '${Progreso.instancia.puntos}',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: colorTexto,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            for (final logro in logrosNuevos) ...[
-              const SizedBox(height: 12),
-              Container(
-                decoration: BoxDecoration(
-                  color: _fondoLogro,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: colorAmbar, width: 1.5),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(logro.icono, color: colorAmbar, size: 30),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        '¡Logro nuevo! ${logro.titulo}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                          color: colorTexto,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 28),
-            SizedBox(
-              height: 64,
-              child: ElevatedButton(
-                onPressed: alOtraRonda,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colorBoton,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+    final detalle = widget.detalle;
+    final mensaje = widget.mensaje;
+    final puntosGanados = widget.puntosGanados;
+    final logrosNuevos = widget.logrosNuevos;
+    final alOtraRonda = widget.alOtraRonda;
+    return Stack(
+      children: [
+        const Positioned.fill(child: Confeti()),
+        Center(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Center(child: ViejitoBailando(alto: 170)),
+                const SizedBox(height: 20),
+                const Text(
+                  '¡Ronda terminada!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: colorTexto,
                   ),
                 ),
-                child: const Text('Otra ronda', style: TextStyle(fontSize: 21)),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 56,
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colorPanel,
-                  foregroundColor: colorTexto,
-                  elevation: 0,
-                  side: const BorderSide(color: colorBorde),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                const SizedBox(height: 8),
+                Text(
+                  detalle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: colorAcento,
                   ),
                 ),
-                child: const Text('Volver', style: TextStyle(fontSize: 19)),
-              ),
+                const SizedBox(height: 6),
+                Text(
+                  mensaje,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 16, color: colorTenue),
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _fondoLogro,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: colorAmbarClaro),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.toll, color: colorAmbar, size: 28),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '+$puntosGanados puntos · Total: '
+                            '${Progreso.instancia.puntos}',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: colorTexto,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                for (final logro in logrosNuevos) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: _fondoLogro,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: colorAmbar, width: 1.5),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(logro.icono, color: colorAmbar, size: 30),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            '¡Logro nuevo! ${logro.titulo}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                              color: colorTexto,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 28),
+                SizedBox(
+                  height: 64,
+                  child: ElevatedButton(
+                    onPressed: alOtraRonda,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colorBoton,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    child: const Text(
+                      'Otra ronda',
+                      style: TextStyle(fontSize: 21),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colorPanel,
+                      foregroundColor: colorTexto,
+                      elevation: 0,
+                      side: const BorderSide(color: colorBorde),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    child: const Text('Volver', style: TextStyle(fontSize: 19)),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -959,8 +985,9 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
       // Otra ronda del Repaso de hoy: mezcla nueva de repaso.
       elegidas = Progreso.instancia.repasoDeHoy(widget.todas, _azar);
     } else {
-      final pool =
-          widget.alcance.where((p) => p.espanol.trim().isNotEmpty).toList();
+      final pool = widget.alcance
+          .where((p) => p.espanol.trim().isNotEmpty)
+          .toList();
       elegidas = Progreso.instancia.elegirPonderado(pool, 10, _azar);
     }
     _primeraVez = false;
@@ -1000,6 +1027,11 @@ class _PantallaQuizState extends State<_PantallaQuiz> {
   void _responder(String opcion) {
     if (_elegida != null) return;
     final acierto = opcion == _pregunta.correcta;
+    if (acierto) {
+      Sonidos.acierto();
+    } else {
+      Sonidos.fallo();
+    }
     Progreso.instancia.registrarResultado(
       _pregunta.palabra.clave,
       acierto: acierto,
@@ -1242,6 +1274,11 @@ class _PantallaEscuchaState extends State<_PantallaEscucha> {
   void _responder(String opcion) {
     if (_elegida != null) return;
     final acierto = opcion == _pregunta.correcta;
+    if (acierto) {
+      Sonidos.acierto();
+    } else {
+      Sonidos.fallo();
+    }
     Progreso.instancia.registrarResultado(
       _pregunta.palabra.clave,
       acierto: acierto,
@@ -1563,11 +1600,15 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
   }
 
   void _generar() {
-    final pool =
-        widget.alcance.where((p) => p.espanol.trim().isNotEmpty).toList();
+    final pool = widget.alcance
+        .where((p) => p.espanol.trim().isNotEmpty)
+        .toList();
     // Orden ponderado por repaso: salen más las falladas u olvidadas.
-    final ordenadas =
-        Progreso.instancia.elegirPonderado(pool, pool.length, _azar);
+    final ordenadas = Progreso.instancia.elegirPonderado(
+      pool,
+      pool.length,
+      _azar,
+    );
     // Pares sin purépecha ni español repetidos, para que no haya duda.
     final pares = <Palabra>[];
     final purepechas = <String>{};
@@ -1625,6 +1666,7 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
       }
     });
     if (izq == der) {
+      Sonidos.acierto();
       if (_resueltos.length >= _totalPares) {
         // Un respiro para ver el último par en verde.
         _temporizador = Timer(const Duration(milliseconds: 700), () async {
@@ -1646,6 +1688,7 @@ class _PantallaEmparejarState extends State<_PantallaEmparejar> {
         });
       }
     } else {
+      Sonidos.fallo();
       _temporizador = Timer(const Duration(milliseconds: 650), () {
         if (mounted) {
           setState(() {
@@ -1839,10 +1882,7 @@ class _PantallaDictado extends StatefulWidget {
   final List<Palabra> alcance;
   final String nombreAlcance;
 
-  const _PantallaDictado({
-    required this.alcance,
-    required this.nombreAlcance,
-  });
+  const _PantallaDictado({required this.alcance, required this.nombreAlcance});
 
   @override
   State<_PantallaDictado> createState() => _PantallaDictadoState();
@@ -1912,6 +1952,11 @@ class _PantallaDictadoState extends State<_PantallaDictado> {
     final escrito = _normalizarDictado(_texto.text);
     if (escrito.isEmpty) return;
     final acierto = escrito == _normalizarDictado(_palabra.purepecha);
+    if (acierto) {
+      Sonidos.acierto();
+    } else {
+      Sonidos.fallo();
+    }
     Progreso.instancia.registrarResultado(_palabra.clave, acierto: acierto);
     setState(() {
       _resultado = acierto;
@@ -1922,6 +1967,7 @@ class _PantallaDictadoState extends State<_PantallaDictado> {
 
   void _rendirse() {
     if (_resultado != null) return;
+    Sonidos.fallo();
     Progreso.instancia.registrarResultado(_palabra.clave, acierto: false);
     setState(() => _resultado = false);
     _foco.unfocus();
@@ -2011,8 +2057,9 @@ class _PantallaDictadoState extends State<_PantallaDictado> {
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: _degradadoDictado.last
-                                        .withValues(alpha: 0.35),
+                                    color: _degradadoDictado.last.withValues(
+                                      alpha: 0.35,
+                                    ),
                                     blurRadius: 16,
                                     offset: const Offset(0, 8),
                                   ),
@@ -2101,8 +2148,7 @@ class _PantallaDictadoState extends State<_PantallaDictado> {
                                   : _fondoIncorrecta,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(18),
-                                borderSide:
-                                    const BorderSide(color: colorBorde),
+                                borderSide: const BorderSide(color: colorBorde),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(18),
@@ -2190,4 +2236,3 @@ class _PantallaDictadoState extends State<_PantallaDictado> {
     );
   }
 }
-
