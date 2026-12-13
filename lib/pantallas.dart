@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'contenido.dart';
 import 'cultura.dart';
@@ -13,6 +15,7 @@ import 'recordatorio.dart';
 import 'progreso.dart';
 import 'tarjeta.dart';
 import 'tema.dart';
+import 'version_app.dart';
 import 'viejito.dart';
 
 /// Pantalla del primer uso: descarga el paquete de contenido (ZIP),
@@ -300,17 +303,21 @@ class PantallaInicio extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Material(
-                      color: colorPanel,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => PantallaBuscador(datos: datos),
-                            ),
-                          );
-                        },
+                    Semantics(
+                      button: true,
+                      label: 'Buscar palabras, frases y temas de cultura',
+                      child: Material(
+                        color: colorPanel,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    PantallaBuscador(datos: datos),
+                              ),
+                            );
+                          },
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
                           width: 52,
@@ -319,16 +326,18 @@ class PantallaInicio extends StatelessWidget {
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: colorBorde),
                           ),
-                          child: const Icon(
-                            Icons.search,
-                            color: colorAcento,
-                            size: 28,
+                            child: const Icon(
+                              Icons.search,
+                              color: colorAcento,
+                              size: 28,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ],
                 ),
+                const _AvisoVersionNueva(),
                 const SizedBox(height: 18),
                 const ImagenContenido(
                   ruta: 'imagenes/cultura/danza-de-los-viejitos.jpg',
@@ -2185,6 +2194,68 @@ class _DatoEstadistica extends StatelessWidget {
   }
 }
 
+
+/// Aviso amable en Inicio cuando la revisión silenciosa encontró
+/// una versión nueva de la app (Fase 8). Si no hay, no ocupa lugar.
+class _AvisoVersionNueva extends StatelessWidget {
+  const _AvisoVersionNueva();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<String?>(
+      valueListenable: versionNuevaDisponible,
+      builder: (context, version, _) {
+        if (version == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 18),
+          child: Container(
+            decoration: decoracionTarjeta(color: const Color(0xFFFFF3D6)),
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.system_update,
+                  color: colorAcento,
+                  size: 32,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hay una versión nueva: $version',
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: colorTexto,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Se instala encima y no pierdes tu progreso.',
+                        style: TextStyle(fontSize: 14, color: colorTenue),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () => launchUrl(
+                    Uri.parse(urlDescargaApk),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  child: const Text('Descargar'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Ajustes (Fase 7): recordatorio diario de racha con hora
 /// elegible y sonidos de celebración.
 class _TarjetaAjustes extends StatelessWidget {
@@ -2256,6 +2327,142 @@ class _TarjetaAjustes extends StatelessWidget {
     await Recordatorio.reprogramar();
   }
 
+
+  /// Exporta el respaldo copiándolo al portapapeles: lo más simple
+  /// y confiable, sin plugins. Manuel lo pega donde quiera
+  /// guardarlo (notas, un mensaje a sí mismo, otro teléfono).
+  Future<void> _exportarRespaldo(BuildContext context) async {
+    await Clipboard.setData(
+      ClipboardData(text: Progreso.instancia.exportarRespaldo()),
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Respaldo copiado. Pégalo en tus notas o mándatelo a ti '
+          'mismo para guardarlo.',
+        ),
+      ),
+    );
+  }
+
+  /// Importa un respaldo pegado: primero se valida y se muestra
+  /// su resumen para confirmar; si el texto no es válido, el
+  /// progreso actual no se toca.
+  Future<void> _importarRespaldo(BuildContext context) async {
+    final controlador = TextEditingController();
+    final texto = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: colorPanel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: const Text(
+          'Importar respaldo',
+          style: TextStyle(color: colorTexto),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Pega aquí el texto de tu respaldo:',
+              style: TextStyle(fontSize: 16, color: colorTenue),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controlador,
+              maxLines: 5,
+              style: const TextStyle(fontSize: 13, color: colorTexto),
+              decoration: const InputDecoration(
+                hintText: '{"favoritas": [...], ...}',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text(
+              'Cancelar',
+              style: TextStyle(fontSize: 17, color: colorTenue),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(controlador.text),
+            child: const Text(
+              'Revisar',
+              style: TextStyle(fontSize: 17, color: colorAcento),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (texto == null || texto.trim().isEmpty || !context.mounted) return;
+    final resumen = Progreso.instancia.resumenDeRespaldo(texto);
+    if (resumen == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ese texto no es un respaldo válido. Tu progreso no se tocó.',
+          ),
+        ),
+      );
+      return;
+    }
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: colorPanel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: const Text(
+          '¿Reemplazar tu progreso?',
+          style: TextStyle(color: colorTexto),
+        ),
+        content: Text(
+          'El respaldo trae ${resumen.puntos} puntos, '
+          '${resumen.vistas} palabras vistas, ${resumen.favoritas} '
+          'favoritas, racha de ${resumen.racha} y ${resumen.logros} '
+          'logros.\n\nTu progreso actual se guarda aparte por si '
+          'acaso, pero la app pasará a usar el del respaldo.',
+          style: const TextStyle(fontSize: 16, color: colorTenue),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text(
+              'Cancelar',
+              style: TextStyle(fontSize: 17, color: colorTenue),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text(
+              'Sí, importar',
+              style: TextStyle(fontSize: 17, color: colorAcento),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true || !context.mounted) return;
+    final ok = await Progreso.instancia.importarRespaldo(texto);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? '¡Listo! Respaldo importado. 🎉'
+              : 'No se pudo importar. Tu progreso no se tocó.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final progreso = Progreso.instancia;
@@ -2325,6 +2532,57 @@ class _TarjetaAjustes extends StatelessWidget {
             value: progreso.sonidosActivos,
             onChanged: (v) => progreso.guardarAjustes(sonidosActivos: v),
           ),
+          const Divider(color: colorBorde, height: 24),
+          const Text(
+            'Respaldo de progreso',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: colorTexto,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Guarda tu avance por si cambias de teléfono.',
+            style: TextStyle(fontSize: 14, color: colorTenue),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _exportarRespaldo(context),
+                  icon: const Icon(Icons.copy, size: 20),
+                  label: const Text('Exportar'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colorAcento,
+                    side: const BorderSide(color: colorAcento),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _importarRespaldo(context),
+                  icon: const Icon(Icons.paste, size: 20),
+                  label: const Text('Importar'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colorAcento,
+                    side: const BorderSide(color: colorAcento),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
         ],
       ),
     );

@@ -543,21 +543,26 @@ class _PantallaTarjetasState extends State<PantallaTarjetas> {
     required String tooltip,
     required VoidCallback? alTocar,
   }) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: colorPanel,
-        shape: const CircleBorder(side: BorderSide(color: colorBorde)),
-        elevation: 4,
-        shadowColor: colorSombra,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: alTocar,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 56,
-            height: 56,
-            child: Icon(icono, color: colorIcono, size: 30),
+    return Semantics(
+      button: true,
+      enabled: alTocar != null,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: colorPanel,
+          shape: const CircleBorder(side: BorderSide(color: colorBorde)),
+          elevation: 4,
+          shadowColor: colorSombra,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: alTocar,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 56,
+              height: 56,
+              child: Icon(icono, color: colorIcono, size: 30),
+            ),
           ),
         ),
       ),

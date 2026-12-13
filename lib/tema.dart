@@ -13,7 +13,12 @@ const colorPanel = Color(0xFFFFFAF0);
 const colorBoton = Color(0xFF2E7D32);
 const colorAcento = Color(0xFF2E7D32);
 const colorTexto = Color(0xFF2E2A1E);
-const colorTenue = Color(0xFF7D7057);
+
+/// Texto secundario. Oscurecido en la Fase 8 (antes 0xFF7D7057,
+/// 4.3:1 sobre el fondo) para pasar el contraste 4.5:1 de
+/// accesibilidad sobre crema: ahora 5.6:1 sobre el fondo y
+/// 6.1:1 sobre las tarjetas.
+const colorTenue = Color(0xFF6B5E45);
 const colorEstrella = Color(0xFFE89B00);
 const colorAmbar = Color(0xFFE89B00);
 const colorAmbarClaro = Color(0xFFFFD54F);
@@ -82,31 +87,36 @@ class AnilloAvance extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = fraccion.clamp(0.0, 1.0);
-    return SizedBox(
-      width: tamano,
-      height: tamano,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox(
-            width: tamano,
-            height: tamano,
-            child: CircularProgressIndicator(
-              value: f,
-              strokeWidth: 5,
-              backgroundColor: colorTrack,
-              valueColor: AlwaysStoppedAnimation(color),
-            ),
+    return Semantics(
+      label: 'Avance: ${(f * 100).round()} por ciento',
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: tamano,
+          height: tamano,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                width: tamano,
+                height: tamano,
+                child: CircularProgressIndicator(
+                  value: f,
+                  strokeWidth: 5,
+                  backgroundColor: colorTrack,
+                  valueColor: AlwaysStoppedAnimation(color),
+                ),
+              ),
+              Text(
+                '${(f * 100).round()}%',
+                style: TextStyle(
+                  fontSize: tamano * 0.24,
+                  fontWeight: FontWeight.bold,
+                  color: colorTexto,
+                ),
+              ),
+            ],
           ),
-          Text(
-            '${(f * 100).round()}%',
-            style: TextStyle(
-              fontSize: tamano * 0.24,
-              fontWeight: FontWeight.bold,
-              color: colorTexto,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -130,20 +140,24 @@ class Encabezado extends StatelessWidget {
     return Row(
       children: [
         if (alVolver != null) ...[
-          Material(
-            color: colorPanel,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              onTap: alVolver,
+          Semantics(
+            button: true,
+            label: 'Atrás',
+            child: Material(
+              color: colorPanel,
               borderRadius: BorderRadius.circular(16),
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colorBorde),
+              child: InkWell(
+                onTap: alVolver,
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: colorBorde),
+                  ),
+                  child: const Icon(Icons.arrow_back, color: colorAcento),
                 ),
-                child: const Icon(Icons.arrow_back, color: colorAcento),
               ),
             ),
           ),

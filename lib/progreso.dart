@@ -49,6 +49,10 @@ class Progreso extends ChangeNotifier {
   int _recordatorioMinuto = 0;
   bool _sonidosActivos = true;
 
+  /// Último día ('aaaa-mm-dd') en que se revisó si hay versión
+  /// nueva de la app (Fase 8): la revisión es máximo una vez al día.
+  String? _ultimaRevisionVersionApp;
+
   /// Aviso para reprogramar el recordatorio cuando hay actividad
   /// (lo conecta main.dart; así progreso no depende del plugin).
   static void Function()? alRegistrarActividad;
@@ -66,6 +70,7 @@ class Progreso extends ChangeNotifier {
   int get recordatorioHora => _recordatorioHora;
   int get recordatorioMinuto => _recordatorioMinuto;
   bool get sonidosActivos => _sonidosActivos;
+  String? get ultimaRevisionVersionApp => _ultimaRevisionVersionApp;
   int get mejorRacha => _mejorRacha > rachaActual ? _mejorRacha : rachaActual;
 
   /// true si hoy ya hubo actividad (para el recordatorio).
@@ -137,58 +142,7 @@ class Progreso extends ChangeNotifier {
       final archivo = await _archivo();
       if (await archivo.exists()) {
         final datos = jsonDecode(await archivo.readAsString());
-        if (datos is Map<String, dynamic>) {
-          _favoritas.addAll(
-            ((datos['favoritas'] as List?) ?? []).whereType<String>(),
-          );
-          _vistas.addAll(
-            ((datos['vistas'] as List?) ?? []).whereType<String>(),
-          );
-          _logros.addAll(
-            ((datos['logros'] as List?) ?? []).whereType<String>(),
-          );
-          _temasCultura.addAll(
-            ((datos['temasCultura'] as List?) ?? []).whereType<String>(),
-          );
-          _puntos = (datos['puntos'] as num?)?.toInt() ?? 0;
-          _racha = (datos['racha'] as num?)?.toInt() ?? 0;
-          _ultimoDia = datos['ultimoDia'] as String?;
-          _rondas = (datos['rondas'] as num?)?.toInt() ?? 0;
-          _rondasPerfectas = (datos['rondasPerfectas'] as num?)?.toInt() ?? 0;
-          _mejorRacha = (datos['mejorRacha'] as num?)?.toInt() ?? 0;
-          final actividad = datos['actividadDiaria'];
-          if (actividad is Map<String, dynamic>) {
-            actividad.forEach((fecha, valor) {
-              if (valor is Map) {
-                _actividadDiaria[fecha] = (
-                  puntos: (valor['p'] as num?)?.toInt() ?? 0,
-                  rondas: (valor['r'] as num?)?.toInt() ?? 0,
-                );
-              }
-            });
-          }
-          final ajustes = datos['ajustes'];
-          if (ajustes is Map) {
-            _recordatorioActivo = ajustes['recordatorio'] == true;
-            _recordatorioHora =
-                (ajustes['recordatorioHora'] as num?)?.toInt() ?? 19;
-            _recordatorioMinuto =
-                (ajustes['recordatorioMinuto'] as num?)?.toInt() ?? 0;
-            _sonidosActivos = ajustes['sonidos'] != false;
-          }
-          final practica = datos['practica'];
-          if (practica is Map<String, dynamic>) {
-            practica.forEach((clave, valor) {
-              if (valor is Map) {
-                _practica[clave] = (
-                  aciertos: (valor['a'] as num?)?.toInt() ?? 0,
-                  fallos: (valor['f'] as num?)?.toInt() ?? 0,
-                  ultima: (valor['u'] as num?)?.toInt() ?? 0,
-                );
-              }
-            });
-          }
-        }
+        if (datos is Map<String, dynamic>) _aplicarDatos(datos);
       }
     } catch (_) {
       // Si el archivo está roto o no existe, se empieza de cero.
@@ -197,44 +151,182 @@ class Progreso extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Aplica un mapa de progreso (del archivo local o de un respaldo
+  /// importado) reemplazando todo el estado. Los campos que falten
+  /// quedan en su valor por defecto, así un progreso.json de
+  /// versiones anteriores sigue cargando igual.
+  void _aplicarDatos(Map<String, dynamic> datos) {
+    _favoritas
+      ..clear()
+      ..addAll(((datos['favoritas'] as List?) ?? []).whereType<String>());
+    _vistas
+      ..clear()
+      ..addAll(((datos['vistas'] as List?) ?? []).whereType<String>());
+    _logros
+      ..clear()
+      ..addAll(((datos['logros'] as List?) ?? []).whereType<String>());
+    _temasCultura
+      ..clear()
+      ..addAll(((datos['temasCultura'] as List?) ?? []).whereType<String>());
+    _puntos = (datos['puntos'] as num?)?.toInt() ?? 0;
+    _racha = (datos['racha'] as num?)?.toInt() ?? 0;
+    _ultimoDia = datos['ultimoDia'] as String?;
+    _rondas = (datos['rondas'] as num?)?.toInt() ?? 0;
+    _rondasPerfectas = (datos['rondasPerfectas'] as num?)?.toInt() ?? 0;
+    _mejorRacha = (datos['mejorRacha'] as num?)?.toInt() ?? 0;
+    _actividadDiaria.clear();
+    final actividad = datos['actividadDiaria'];
+    if (actividad is Map<String, dynamic>) {
+      actividad.forEach((fecha, valor) {
+        if (valor is Map) {
+          _actividadDiaria[fecha] = (
+            puntos: (valor['p'] as num?)?.toInt() ?? 0,
+            rondas: (valor['r'] as num?)?.toInt() ?? 0,
+          );
+        }
+      });
+    }
+    final ajustes = datos['ajustes'];
+    if (ajustes is Map) {
+      _recordatorioActivo = ajustes['recordatorio'] == true;
+      _recordatorioHora = (ajustes['recordatorioHora'] as num?)?.toInt() ?? 19;
+      _recordatorioMinuto =
+          (ajustes['recordatorioMinuto'] as num?)?.toInt() ?? 0;
+      _sonidosActivos = ajustes['sonidos'] != false;
+      _ultimaRevisionVersionApp =
+          ajustes['ultimaRevisionVersionApp'] as String?;
+    }
+    _practica.clear();
+    final practica = datos['practica'];
+    if (practica is Map<String, dynamic>) {
+      practica.forEach((clave, valor) {
+        if (valor is Map) {
+          _practica[clave] = (
+            aciertos: (valor['a'] as num?)?.toInt() ?? 0,
+            fallos: (valor['f'] as num?)?.toInt() ?? 0,
+            ultima: (valor['u'] as num?)?.toInt() ?? 0,
+          );
+        }
+      });
+    }
+  }
+
+  /// Todo el progreso como mapa, tal como se guarda en
+  /// progreso.json y como se exporta en el respaldo.
+  Map<String, dynamic> _datosComoMapa() => {
+    'favoritas': _favoritas.toList(),
+    'vistas': _vistas.toList(),
+    'puntos': _puntos,
+    'racha': _racha,
+    'ultimoDia': _ultimoDia,
+    'logros': _logros.toList(),
+    'temasCultura': _temasCultura.toList(),
+    'rondas': _rondas,
+    'rondasPerfectas': _rondasPerfectas,
+    'mejorRacha': _mejorRacha,
+    'actividadDiaria': {
+      for (final e in _actividadDiaria.entries)
+        e.key: {'p': e.value.puntos, 'r': e.value.rondas},
+    },
+    'ajustes': {
+      'recordatorio': _recordatorioActivo,
+      'recordatorioHora': _recordatorioHora,
+      'recordatorioMinuto': _recordatorioMinuto,
+      'sonidos': _sonidosActivos,
+      'ultimaRevisionVersionApp': _ultimaRevisionVersionApp,
+    },
+    'practica': {
+      for (final e in _practica.entries)
+        e.key: {'a': e.value.aciertos, 'f': e.value.fallos, 'u': e.value.ultima},
+    },
+  };
+
   Future<void> _guardar() async {
     try {
       final archivo = await _archivo();
-      await archivo.writeAsString(
-        jsonEncode({
-          'favoritas': _favoritas.toList(),
-          'vistas': _vistas.toList(),
-          'puntos': _puntos,
-          'racha': _racha,
-          'ultimoDia': _ultimoDia,
-          'logros': _logros.toList(),
-          'temasCultura': _temasCultura.toList(),
-          'rondas': _rondas,
-          'rondasPerfectas': _rondasPerfectas,
-          'mejorRacha': _mejorRacha,
-          'actividadDiaria': {
-            for (final e in _actividadDiaria.entries)
-              e.key: {'p': e.value.puntos, 'r': e.value.rondas},
-          },
-          'ajustes': {
-            'recordatorio': _recordatorioActivo,
-            'recordatorioHora': _recordatorioHora,
-            'recordatorioMinuto': _recordatorioMinuto,
-            'sonidos': _sonidosActivos,
-          },
-          'practica': {
-            for (final e in _practica.entries)
-              e.key: {
-                'a': e.value.aciertos,
-                'f': e.value.fallos,
-                'u': e.value.ultima,
-              },
-          },
-        }),
-      );
+      await archivo.writeAsString(jsonEncode(_datosComoMapa()));
     } catch (_) {
       // Guardar es lo mejor que se puede; no se bloquea la app por esto.
     }
+  }
+
+  // --- Respaldo de progreso (Fase 8) ---
+
+  /// Texto JSON del respaldo, listo para copiar y guardar donde
+  /// sea (notas, un mensaje a ti mismo, otro teléfono).
+  String exportarRespaldo() => jsonEncode(_datosComoMapa());
+
+  /// Valida un texto de respaldo y devuelve su resumen para pedir
+  /// confirmación, o null si no es un respaldo válido. No toca el
+  /// progreso actual.
+  ({int puntos, int vistas, int favoritas, int racha, int logros})?
+  resumenDeRespaldo(String texto) {
+    final datos = _decodificarRespaldo(texto);
+    if (datos == null) return null;
+    int contar(String clave) =>
+        ((datos[clave] as List?) ?? []).whereType<String>().length;
+    return (
+      puntos: (datos['puntos'] as num?)?.toInt() ?? 0,
+      vistas: contar('vistas'),
+      favoritas: contar('favoritas'),
+      racha: (datos['racha'] as num?)?.toInt() ?? 0,
+      logros: contar('logros'),
+    );
+  }
+
+  /// Decodifica y valida la forma básica de un respaldo: un objeto
+  /// JSON con al menos una clave conocida del progreso y tipos
+  /// sanos en los campos principales. null si no pasa.
+  Map<String, dynamic>? _decodificarRespaldo(String texto) {
+    try {
+      final datos = jsonDecode(texto.trim());
+      if (datos is! Map<String, dynamic>) return null;
+      const conocidas = {
+        'favoritas', 'vistas', 'puntos', 'racha', 'ultimoDia', 'logros',
+        'temasCultura', 'rondas', 'rondasPerfectas', 'mejorRacha',
+        'actividadDiaria', 'ajustes', 'practica',
+      };
+      if (!datos.keys.any(conocidas.contains)) return null;
+      for (final clave in ['favoritas', 'vistas', 'logros', 'temasCultura']) {
+        final valor = datos[clave];
+        if (valor != null && valor is! List) return null;
+      }
+      for (final clave in ['puntos', 'racha', 'rondas', 'rondasPerfectas']) {
+        final valor = datos[clave];
+        if (valor != null && valor is! num) return null;
+      }
+      return datos;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Importa un respaldo ya confirmado: guarda primero una copia
+  /// del progreso actual (progreso-antes-de-importar.json) por si
+  /// acaso, reemplaza el estado y lo guarda. Devuelve false sin
+  /// tocar nada si el texto no es un respaldo válido.
+  Future<bool> importarRespaldo(String texto) async {
+    final datos = _decodificarRespaldo(texto);
+    if (datos == null) return false;
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      await File(
+        '${docs.path}/progreso-antes-de-importar.json',
+      ).writeAsString(exportarRespaldo());
+    } catch (_) {
+      // La copia de seguridad es un extra; no bloquea la importación.
+    }
+    _aplicarDatos(datos);
+    _revisarLogros();
+    notifyListeners();
+    await _guardar();
+    return true;
+  }
+
+  /// Marca hoy como día de la última revisión de versión nueva.
+  Future<void> marcarRevisionVersionApp() async {
+    _ultimaRevisionVersionApp = _fecha(DateTime.now());
+    await _guardar();
   }
 
   /// La pantalla principal registra las lecciones del contenido

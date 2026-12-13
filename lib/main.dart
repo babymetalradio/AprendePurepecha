@@ -7,6 +7,7 @@ import 'pantallas.dart';
 import 'tema.dart';
 import 'progreso.dart';
 import 'recordatorio.dart';
+import 'version_app.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,6 +16,9 @@ void main() {
   // reprograma para mañana; al abrir, se revisa el de hoy.
   Progreso.alRegistrarActividad = () => Recordatorio.reprogramar();
   Progreso.instancia.cargar().then((_) => Recordatorio.reprogramar());
+  // Aviso de versión nueva (Fase 8): revisión silenciosa,
+  // máximo una vez al día y sin bloquear el arranque.
+  revisarVersionNueva();
   runApp(const AprendePurepechaApp());
 }
 
@@ -63,14 +67,14 @@ class AprendePurepechaApp extends StatelessWidget {
                   : FontWeight.normal,
               color: estados.contains(WidgetState.selected)
                   ? const Color(0xFF2A1E00)
-                  : const Color(0xFF9A8A68),
+                  : colorTenue,
             ),
           ),
           iconTheme: WidgetStateProperty.resolveWith(
             (estados) => IconThemeData(
               color: estados.contains(WidgetState.selected)
                   ? const Color(0xFF2A1E00)
-                  : const Color(0xFF9A8A68),
+                  : colorTenue,
             ),
           ),
         ),
@@ -81,6 +85,18 @@ class AprendePurepechaApp extends StatelessWidget {
           },
         ),
       ),
+      builder: (context, hijo) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: media.textScaler.clamp(
+              minScaleFactor: 0.85,
+              maxScaleFactor: 1.3,
+            ),
+          ),
+          child: hijo!,
+        );
+      },
       home: ValueListenableBuilder<int>(
         valueListenable: reinicioApp,
         builder: (context, vuelta, _) =>
