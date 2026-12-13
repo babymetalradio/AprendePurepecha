@@ -1,8 +1,12 @@
+import 'dart:io';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 import 'contenido.dart';
 import 'cultura.dart';
 import 'ejercicios.dart';
+import 'frases_lecciones.dart';
 import 'premios.dart';
 import 'progreso.dart';
 import 'tarjeta.dart';
@@ -255,6 +259,7 @@ class PantallaInicio extends StatelessWidget {
     ];
     final fecha =
         '${dias[hoy.weekday - 1]} ${hoy.day} de ${meses[hoy.month - 1]}';
+    final palabraDelDia = _palabraDelDia(lecciones, hoy);
     return ListenableBuilder(
       listenable: Progreso.instancia,
       builder: (context, _) {
@@ -440,6 +445,10 @@ class PantallaInicio extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14, color: colorTenue),
                 ),
+                if (palabraDelDia != null) ...[
+                  const SizedBox(height: 18),
+                  _TarjetaPalabraDelDia(seleccion: palabraDelDia),
+                ],
                 const SizedBox(height: 24),
                 const Text(
                   'Lecciones',
@@ -465,6 +474,198 @@ class PantallaInicio extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Palabra elegida para un día, con su lección y posición para
+/// poder abrir directamente su tarjeta.
+typedef _SeleccionPalabra = ({Leccion leccion, int indice, Palabra palabra});
+
+/// Elige la palabra del día de forma determinista por fecha.
+/// Recorre todas las palabras con un salto coprimo con el total,
+/// así no se repite ninguna hasta agotar la lista completa.
+_SeleccionPalabra? _palabraDelDia(List<Leccion> lecciones, DateTime hoy) {
+  final todas = <_SeleccionPalabra>[];
+  for (final leccion in lecciones) {
+    for (var i = 0; i < leccion.palabras.length; i++) {
+      todas.add((leccion: leccion, indice: i, palabra: leccion.palabras[i]));
+    }
+  }
+  if (todas.isEmpty) return null;
+
+  var salto = 37;
+  int mcd(int a, int b) => b == 0 ? a : mcd(b, a % b);
+  while (mcd(salto, todas.length) != 1) {
+    salto++;
+  }
+  final dia = DateTime.utc(
+    hoy.year,
+    hoy.month,
+    hoy.day,
+  ).difference(DateTime.utc(2026, 1, 1)).inDays;
+  return todas[(dia * salto) % todas.length];
+}
+
+/// Tarjeta de la palabra del día en Inicio: imagen si la trae,
+/// significado, audio y acceso directo a su tarjeta.
+class _TarjetaPalabraDelDia extends StatefulWidget {
+  final _SeleccionPalabra seleccion;
+
+  const _TarjetaPalabraDelDia({required this.seleccion});
+
+  @override
+  State<_TarjetaPalabraDelDia> createState() => _TarjetaPalabraDelDiaState();
+}
+
+class _TarjetaPalabraDelDiaState extends State<_TarjetaPalabraDelDia> {
+  final AudioPlayer _audio = AudioPlayer();
+  bool _reproduciendo = false;
+  late Future<File?> _archivoAudio;
+
+  Palabra get _palabra => widget.seleccion.palabra;
+
+  @override
+  void initState() {
+    super.initState();
+    _archivoAudio = Contenido.archivoContenido(_palabra.audio);
+    _audio.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _reproduciendo = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _audio.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reproducir() async {
+    final archivo = await _archivoAudio;
+    if (archivo == null || !mounted) return;
+    setState(() => _reproduciendo = true);
+    await _audio.stop();
+    await _audio.play(DeviceFileSource(archivo.path));
+  }
+
+  Future<void> _abrirTarjeta() async {
+    await _audio.stop();
+    if (!mounted) return;
+    setState(() => _reproduciendo = false);
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PantallaTarjetas(
+          leccion: widget.seleccion.leccion,
+          indiceInicial: widget.seleccion.indice,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final leccion = widget.seleccion.leccion;
+    return Container(
+      decoration: decoracionTarjeta(radio: 22),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          onTap: _abrirTarjeta,
+          borderRadius: BorderRadius.circular(22),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                ImagenContenido(
+                  ruta: _palabra.imagen,
+                  ancho: 92,
+                  alto: 92,
+                  radio: 18,
+                  iconoRespaldo: Icons.wb_sunny_outlined,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.wb_sunny, color: colorAmbar, size: 19),
+                          SizedBox(width: 6),
+                          Text(
+                            'Palabra del día',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: colorAmbar,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _palabra.purepecha,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: colorTexto,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _palabra.espanol,
+                        style: const TextStyle(fontSize: 16, color: colorTenue),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Lección ${leccion.id} · ${leccion.nombre}',
+                        style: const TextStyle(fontSize: 13, color: colorTenue),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FutureBuilder(
+                  future: _archivoAudio,
+                  builder: (context, resultado) {
+                    final tieneAudio = resultado.data != null;
+                    return Tooltip(
+                      message: tieneAudio ? 'Escuchar' : 'Sin audio',
+                      child: Material(
+                        color: tieneAudio ? colorBoton : colorTrack,
+                        shape: const CircleBorder(),
+                        elevation: tieneAudio ? 3 : 0,
+                        shadowColor: colorSombra,
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: tieneAudio && !_reproduciendo
+                              ? _reproducir
+                              : null,
+                          customBorder: const CircleBorder(),
+                          child: SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: Icon(
+                              !tieneAudio
+                                  ? Icons.volume_off
+                                  : (_reproduciendo
+                                        ? Icons.volume_up
+                                        : Icons.play_arrow),
+                              color: tieneAudio ? Colors.white : colorTenue,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -671,14 +872,10 @@ class PantallaLeccion extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Expanded(
-                    child: ListView.separated(
-                      itemCount:
-                          leccion.intros.length + leccion.palabras.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, i) {
-                        if (i < leccion.intros.length) {
-                          final intro = leccion.intros[i];
-                          return Container(
+                    child: ListView(
+                      children: [
+                        for (final intro in leccion.intros) ...[
+                          Container(
                             decoration: decoracionTarjeta(radio: 18),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
@@ -705,23 +902,41 @@ class PantallaLeccion extends StatelessWidget {
                                 ),
                               ],
                             ),
-                          );
-                        }
-                        final indice = i - leccion.intros.length;
-                        return FilaPalabra(
-                          palabra: leccion.palabras[indice],
-                          alTocar: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => PantallaTarjetas(
-                                  leccion: leccion,
-                                  indiceInicial: indice,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        _SeccionFrasesLeccion(leccion: leccion, color: color),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Palabras',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: colorTexto,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        for (
+                          var indice = 0;
+                          indice < leccion.palabras.length;
+                          indice++
+                        ) ...[
+                          FilaPalabra(
+                            palabra: leccion.palabras[indice],
+                            alTocar: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => PantallaTarjetas(
+                                    leccion: leccion,
+                                    indiceInicial: indice,
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                        );
-                      },
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                      ],
                     ),
                   ),
                 ],
@@ -730,6 +945,175 @@ class PantallaLeccion extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Frases clave de la lección, con traducción y audio del
+/// contenido descargable (`audio/frases/<clave>-N.mp3`).
+class _SeccionFrasesLeccion extends StatelessWidget {
+  final Leccion leccion;
+  final Color color;
+
+  const _SeccionFrasesLeccion({required this.leccion, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final datos = frasesPorLeccion[leccion.id];
+    if (datos == null || datos.frases.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.record_voice_over_outlined, color: color, size: 26),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'Frases en purépecha',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: colorTexto,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Frases clave de la lección. Toca el botón para escucharlas.',
+          style: TextStyle(fontSize: 15, color: colorTenue),
+        ),
+        const SizedBox(height: 12),
+        for (var i = 0; i < datos.frases.length; i++) ...[
+          _TarjetaFraseLeccion(
+            clave: datos.clave,
+            frase: datos.frases[i],
+            numero: i + 1,
+            color: color,
+          ),
+          if (i < datos.frases.length - 1) const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+}
+
+/// Tarjeta de una frase de lección. Si el audio todavía no está
+/// en el contenido instalado, el botón queda desactivado.
+class _TarjetaFraseLeccion extends StatefulWidget {
+  final String clave;
+  final FraseLeccion frase;
+  final int numero;
+  final Color color;
+
+  const _TarjetaFraseLeccion({
+    required this.clave,
+    required this.frase,
+    required this.numero,
+    required this.color,
+  });
+
+  @override
+  State<_TarjetaFraseLeccion> createState() => _TarjetaFraseLeccionState();
+}
+
+class _TarjetaFraseLeccionState extends State<_TarjetaFraseLeccion> {
+  final AudioPlayer _audio = AudioPlayer();
+  bool _reproduciendo = false;
+  late Future<File?> _archivoAudio;
+
+  String get _ruta => 'audio/frases/${widget.clave}-${widget.numero}.mp3';
+
+  @override
+  void initState() {
+    super.initState();
+    _archivoAudio = Contenido.archivoContenido(_ruta);
+    _audio.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _reproduciendo = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _audio.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reproducir() async {
+    final archivo = await _archivoAudio;
+    if (archivo == null || !mounted) return;
+    setState(() => _reproduciendo = true);
+    await _audio.stop();
+    await _audio.play(DeviceFileSource(archivo.path));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: decoracionTarjeta(radio: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.frase.purepecha,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: colorTexto,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.frase.espanol,
+                  style: const TextStyle(fontSize: 16, color: colorTenue),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          FutureBuilder<File?>(
+            future: _archivoAudio,
+            builder: (context, resultado) {
+              final tieneAudio = resultado.data != null;
+              return Tooltip(
+                message: tieneAudio ? 'Escuchar' : 'Sin audio',
+                child: Material(
+                  color: tieneAudio ? widget.color : colorTrack,
+                  shape: const CircleBorder(),
+                  elevation: tieneAudio ? 3 : 0,
+                  shadowColor: colorSombra,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: tieneAudio && !_reproduciendo ? _reproducir : null,
+                    customBorder: const CircleBorder(),
+                    child: SizedBox(
+                      width: 52,
+                      height: 52,
+                      child: Icon(
+                        !tieneAudio
+                            ? Icons.volume_off
+                            : (_reproduciendo
+                                  ? Icons.volume_up
+                                  : Icons.play_arrow),
+                        color: tieneAudio ? Colors.white : colorTenue,
+                        size: 28,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }
