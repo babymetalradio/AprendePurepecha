@@ -67,6 +67,14 @@ android {
             }
         }
     }
+
+    // Android Lint truena en CI (run #54: NoSuchMethodError
+    // List.removeLast en :url_launcher_android:lintVitalAnalyzeRelease,
+    // bug de lint con Java 17). Se apaga el lint de release; el
+    // flutter analyze del workflow sigue cuidando el código.
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
