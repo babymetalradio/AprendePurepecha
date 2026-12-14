@@ -10,7 +10,7 @@ import 'progreso.dart';
 /// versión nueva, igual que en pubspec.yaml, porque es contra la
 /// que se compara el aviso de versión nueva (sin plugin extra
 /// para leer la versión del paquete).
-const versionApp = '1.15.0';
+const versionApp = '1.16.0';
 
 /// Archivo chiquito en el release v1.0 con la versión más nueva
 /// publicada: {"version": "1.15.0"}. Al publicar una versión se

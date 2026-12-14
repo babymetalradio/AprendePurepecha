@@ -1350,4 +1350,92 @@ const temasCultura = <TemaCultura>[
       ),
     ],
   ),
+  TemaCultura(
+    clave: 'patzcuaro-catedral',
+    titulo: 'Cuando Pátzcuaro dejó de ser catedral',
+    subtitulo: 'La mudanza de 1580 que se sintió como un robo',
+    icono: Icons.account_balance_outlined,
+    parrafos: [
+      "Pátzcuaro no siempre fue solo un pueblo con una basílica bonita. Durante unos cuarenta años fue la sede del obispo de Michoacán, es decir, su iglesia principal era la catedral de toda la diócesis. Vasco de Quiroga, el primer obispo, había movido la sede desde Tzintzuntzan hacia 1540 y soñaba con levantar en Pátzcuaro una catedral enorme, de cinco naves que se juntaran como los dedos de una mano. De ese proyecto gigantesco solo se terminó una nave, y esa nave es el origen de la actual Basílica de Nuestra Señora de la Salud.",
+      "Pero había otra ciudad peleando por ser la capital: Valladolid, hoy Morelia, fundada por españoles en el valle de Guayangareo con apoyo del virrey. Mientras vivió don Vasco, Pátzcuaro se mantuvo como sede. Después de su muerte en 1565, la presión creció: el rey ordenó el traslado en 1571, las autoridades civiles se mudaron en 1576 y, por fin, el 29 de junio de 1580, día de San Pedro, comenzó el traslado de la sede episcopal a Valladolid con el obispo fray Juan de Medina Rincón.",
+      "Ese día es el que en Pátzcuaro se recuerda casi como un robo. Las crónicas cuentan que los purépechas vieron con gran pesar cómo desnudaban los altares de sus ornamentos, quitaban las imágenes de las paredes, desbarataban los retablos, encajonaban las alhajas de la iglesia de San Salvador y se llevaban las reliquias de santos que don Vasco había traído. No era un saqueo de ladrones: era la mudanza oficial de la catedral, con todo y su tesoro, pero para la gente se sintió como un despojo.",
+      "Hubo resistencia. Surgió una revuelta y las autoridades ya preparaban armas y caballos cuando los padres jesuitas intervinieron para calmar a la gente. Lo que el cabildo no pudo llevarse fue el cuerpo de Vasco de Quiroga: lo intentaron después, de noche y en secreto, pero una multitud lo impidió. También se cuenta que intentaron llevarse las campanas y que la gente se amotinó. Los restos de don Vasco se quedaron en Pátzcuaro, cuidados por los jesuitas, y hoy reposan en la basílica.",
+      "Con la sede también se fue, poco después, el Colegio de San Nicolás, el que con los siglos se convertiría en la Universidad Michoacana. Pátzcuaro perdió el poder, pero se quedó con lo que más quería: la Virgen de la Salud, que nunca se la llevaron, y los restos de su obispo. Por eso la historia se sigue contando con coraje: Morelia se quedó con la catedral, pero Pátzcuaro se quedó con don Vasco.",
+    ],
+    datosCuriosos: [
+      "La catedral que soñó Vasco de Quiroga iba a tener cinco naves convergentes, como una mano abierta, para que cupieran multitudes de todos los pueblos. Solo se construyó una.",
+      "El traslado empezó un 29 de junio, fiesta de San Pedro, y ese mismo día se considera también la refundación de Valladolid como ciudad capital.",
+    ],
+    preguntas: [
+      PreguntaCultura(
+        pregunta: "¿Qué era Pátzcuaro antes de 1580?",
+        opciones: [
+          "La sede del obispo de Michoacán (su iglesia era la catedral)",
+          "Un puerto del lago",
+          "La capital del imperio purépecha",
+          "Una misión franciscana",
+        ],
+        correcta: 0,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Quién movió la sede a Pátzcuaro hacia 1540?",
+        opciones: [
+          "Fray Juan de Medina Rincón",
+          "Vasco de Quiroga",
+          "El virrey Antonio de Mendoza",
+          "Nuño de Guzmán",
+        ],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: "¿En qué año se trasladó la sede a Valladolid, hoy Morelia?",
+        opciones: ["1540", "1565", "1580", "1899"],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Qué cosas se llevaron de la iglesia de San Salvador?",
+        opciones: [
+          "La imagen de la Virgen de la Salud",
+          "El cuerpo de Vasco de Quiroga",
+          "Ornamentos, imágenes, retablos, alhajas y reliquias de santos",
+          "Las campanas de la torre",
+        ],
+        correcta: 2,
+      ),
+      PreguntaCultura(
+        pregunta: "¿Qué NO pudieron llevarse porque la gente lo impidió?",
+        opciones: [
+          "Las alhajas",
+          "Los retablos",
+          "Los ornamentos",
+          "Los restos de Vasco de Quiroga",
+        ],
+        correcta: 3,
+      ),
+    ],
+    frases: [
+      FraseCultura(purepecha: "Pátzcuaro k'éri ireta", espanol: 'Pátzcuaro es un pueblo grande'),
+      FraseCultura(purepecha: 'Ji tiósïo exesïnka', espanol: 'Yo veo la iglesia'),
+      FraseCultura(purepecha: "Kambanu k'éri", espanol: 'La campana es grande'),
+      FraseCultura(purepecha: 'Ji iretarhu pakarasïnka', espanol: 'Yo me quedo en el pueblo'),
+      FraseCultura(purepecha: 'Jucha tiósïorhu pirésïnkakxï', espanol: 'Nosotros cantamos en la iglesia'),
+    ],
+    preguntasPurepecha: [
+      PreguntaCultura(
+        pregunta: 'En purépecha, ¿qué significa «Ji tiósïo exesïnka»?',
+        opciones: ['Yo veo la iglesia', 'La campana es grande', 'Yo me quedo en el pueblo', 'Nosotros cantamos en la iglesia'],
+        correcta: 0,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Cómo se dice «Yo me quedo en el pueblo» en purépecha?',
+        opciones: ["Kambanu k'éri", 'Ji iretarhu pakarasïnka', 'Ji tiósïo exesïnka', "Pátzcuaro k'éri ireta"],
+        correcta: 1,
+      ),
+      PreguntaCultura(
+        pregunta: '¿Qué significa «kambanu» en purépecha?',
+        opciones: ['iglesia', 'pueblo', 'campana', 'lago'],
+        correcta: 2,
+      ),
+    ],
+  ),
 ];
